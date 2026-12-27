@@ -220,7 +220,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.bySemanticsLabel('Tudio'), findsOneWidget);
-        expect(find.text('TUDIO'), findsOneWidget);
+        expect(find.byKey(wordmarkKey), findsOneWidget);
       }
     });
 

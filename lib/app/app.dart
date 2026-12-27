@@ -3,8 +3,8 @@ import 'package:flutter_localizations/flutter_localizations.dart'
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../design_system/theme/app_theme.dart';
 import '../l10n/app_localizations.dart';
+import '../ui/theme/tudio_theme.dart';
 import 'router/app_router.dart';
 
 /// Root application widget configured with Riverpod and GoRouter.
@@ -18,7 +18,7 @@ class TudioApp extends ConsumerWidget {
     return MaterialApp.router(
       title: 'Tudio',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.light,
+      theme: TudioTheme.light,
       routerConfig: router,
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: const [

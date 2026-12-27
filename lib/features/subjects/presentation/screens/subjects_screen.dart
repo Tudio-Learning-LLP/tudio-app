@@ -1,52 +1,74 @@
-import 'dart:math' as math;
-
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../design_system/components/app_context_badge.dart';
-import '../../../../design_system/components/app_screen_bar.dart';
-import '../../../../design_system/components/app_search_field.dart';
-import '../../../../design_system/tokens/app_colors.dart';
-import '../../../../design_system/tokens/app_spacing.dart';
-import '../../../../design_system/typography/app_typography.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../data/subject_catalog.dart';
 import '../models/subject_item.dart';
-import '../widgets/subject_card.dart';
 
-// Figma "06 · Subjects" layout constants (390x844, safe-area top 47 / bottom 34).
-const double _topBarLeftCompensated = 18;
-const double _topBarTopOffsetFromSafeArea = 6;
-const double _topBarSafeAreaThreshold = 40;
-const double _topBarTitleGap = 11;
-const double _badgeHorizontalPadding = 18;
-const double _badgeVerticalPadding = 7;
-const double _badgeMinWidth = 95;
-const double _badgeVerticalShift = 2; // lands badge at T47 vs T48 in setup
-const double _headingTopGap = 8;
-const double _subtitleTopGap = 10;
-const double _searchTopGap = 18;
-const double _searchHeight = 43;
-const double _searchIconSize = 15;
-const double _searchIconLeftPadding = 17;
-// Flutter's InputDecorator adds a 4px gap after prefixIcon, so 9 + 4 = 13px
-// total gap between the 15px icon (x=37..52) and placeholder text (x=65).
-const double _searchIconRightPadding = 9;
-const double _searchPrefixWidth = 41;
-const double _cardsTopGap = 15;
-const double _cardGap = 7;
-const double _floatingDockScrollClearance = 80;
+class _SubjectCardStyle {
+  const _SubjectCardStyle({
+    required this.icon,
+    required this.iconColor,
+    required this.iconBg,
+    required this.pillBg,
+    required this.subtitleFallback,
+  });
 
-/// Subject library screen matching Figma "06 · Subjects".
+  final IconData icon;
+  final Color iconColor;
+  final Color iconBg;
+  final Color pillBg;
+  final String subtitleFallback;
+}
+
+const Map<String, _SubjectCardStyle> _kSubjectStyles = {
+  'math': _SubjectCardStyle(
+    icon: Icons.calculate_outlined,
+    iconColor: Color(0xFF203DB7),
+    iconBg: Color(0xFFE8EEFF),
+    pillBg: Color(0xFFE9EEFF),
+    subtitleFallback: 'Algebra & Geometry',
+  ),
+  'physics': _SubjectCardStyle(
+    icon: Icons.blur_circular_rounded,
+    iconColor: Color(0xFF543A9C),
+    iconBg: Color(0xFFF0EBFF),
+    pillBg: Color(0xFFEEE7FA),
+    subtitleFallback: 'Waves & Optics',
+  ),
+  'chemistry': _SubjectCardStyle(
+    icon: Icons.science_outlined,
+    iconColor: Color(0xFF814815),
+    iconBg: Color(0xFFFFF0D9),
+    pillBg: Color(0xFFFFF0DF),
+    subtitleFallback: 'Periodic Table & Mole',
+  ),
+  'biology': _SubjectCardStyle(
+    icon: Icons.eco_outlined,
+    iconColor: Color(0xFF186148),
+    iconBg: Color(0xFFE2F3E9),
+    pillBg: Color(0xFFE8F2DF),
+    subtitleFallback: 'Genetics & Cells',
+  ),
+  'english': _SubjectCardStyle(
+    icon: Icons.menu_book_rounded,
+    iconColor: Color(0xFF87490F),
+    iconBg: Color(0xFFFFF0DF),
+    pillBg: Color(0xFFFFF0DF),
+    subtitleFallback: 'Prose, Poetry & Grammar',
+  ),
+  'malayalam': _SubjectCardStyle(
+    icon: Icons.forum_rounded,
+    iconColor: Color(0xFF153DCB),
+    iconBg: Color(0xFFE9EEFF),
+    pillBg: Color(0xFFE9EEFF),
+    subtitleFallback: 'Malayalam Literature',
+  ),
+};
+
+/// MagicPath `Frame06Subjects` / Stitch `06 · Subjects` screen for `newDesign`.
 class SubjectsScreen extends StatefulWidget {
-  const SubjectsScreen({super.key, this.onSubjectTap, this.items});
-
-  /// Called when a subject card is tapped. Unwired by default until the
-  /// destination route is confirmed.
-  final ValueChanged<SubjectItem>? onSubjectTap;
-
-  /// Optional override for the displayed subjects list.
-  final List<SubjectItem>? items;
+  const SubjectsScreen({super.key});
 
   @override
   State<SubjectsScreen> createState() => _SubjectsScreenState();
@@ -62,177 +84,230 @@ class _SubjectsScreenState extends State<SubjectsScreen> {
     super.dispose();
   }
 
-  void _onBack() {
-    if (context.canPop()) {
-      context.pop();
-    }
-  }
-
-  List<SubjectItem> _filteredItems(AppLocalizations l10n) {
-    final source = widget.items ?? kSubjectsCatalog;
-    final trimmed = _query.trim().toLowerCase();
-    if (trimmed.isEmpty) {
-      return source;
-    }
-    return source
-        .where((item) {
-          final title = item.localizedTitle(l10n).toLowerCase();
-          final subtitle = item.localizedSubtitle(l10n).toLowerCase();
-          return title.contains(trimmed) || subtitle.contains(trimmed);
-        })
-        .toList(growable: false);
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final padding = MediaQuery.paddingOf(context);
-    final topBarTop = padding.top >= _topBarSafeAreaThreshold
-        ? math.max(0.0, padding.top - _topBarTopOffsetFromSafeArea)
-        : (padding.top > 0 ? padding.top + AppSpacing.s8 : AppSpacing.s16);
-    final bottomScrollPadding = math.max(
-      padding.bottom + _floatingDockScrollClearance,
-      96.0,
-    );
-    final items = _filteredItems(l10n);
+    final normalized = _query.trim().toLowerCase();
+    final filtered = kSubjectsCatalog
+        .where((subject) {
+          if (normalized.isEmpty) return true;
+          final title = subject.localizedTitle(l10n).toLowerCase();
+          final style = _kSubjectStyles[subject.id];
+          final subtitle =
+              (style?.subtitleFallback ?? subject.localizedSubtitle(l10n))
+                  .toLowerCase();
+          return title.contains(normalized) ||
+              subtitle.contains(normalized) ||
+              subject.id.toLowerCase().contains(normalized);
+        })
+        .toList(growable: false);
 
     return Scaffold(
-      backgroundColor: AppColors.surfaceCanvas,
+      key: const ValueKey('v2-subjects-screen'),
+      backgroundColor: const Color(0xFFFAF9F4),
       body: SafeArea(
-        top: false,
-        bottom: false,
-        child: SingleChildScrollView(
-          padding: EdgeInsets.only(bottom: bottomScrollPadding),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: EdgeInsets.only(
-                  left: _topBarLeftCompensated,
-                  right: AppSpacing.screenInset,
-                  top: topBarTop,
-                ),
-                child: AppScreenBar(
-                  title: l10n.subjectsAppBarTitle,
-                  backButtonKey: const ValueKey('subjects-back-button'),
-                  titleKey: const ValueKey('subjects-bar-title'),
-                  leadingGap: _topBarTitleGap,
-                  trailingGap: AppSpacing.s8,
-                  backSemanticsLabel: l10n.subjectsBackSemantics,
-                  onBack: _onBack,
-                  titleStyle: AppTypography.bodyStrong.copyWith(
-                    color: AppColors.textPrimary,
-                  ),
-                  trailing: Padding(
-                    padding: const EdgeInsets.only(bottom: _badgeVerticalShift),
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(
-                        minWidth: _badgeMinWidth,
-                      ),
-                      child: AppContextBadge(
-                        key: const ValueKey('subjects-class-badge'),
-                        label: l10n.subjectsClassBadge,
-                        labelStyle: AppTypography.labelDefault,
-                        horizontalPadding: _badgeHorizontalPadding,
-                        verticalPadding: _badgeVerticalPadding,
-                      ),
-                    ),
-                  ),
-                ),
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(22, 8, 22, 108),
+          children: [
+            const Text(
+              'Explore subjects',
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 34,
+                fontWeight: FontWeight.w800,
+                height: 1.18,
+                letterSpacing: -1.5,
+                color: Color(0xFF11162A),
               ),
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.screenInset,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const SizedBox(height: AppSpacing.s20),
-                    Text(
-                      l10n.subjectsOverline,
-                      key: const ValueKey('subjects-overline'),
-                      style: AppTypography.labelOverline.copyWith(
-                        color: AppColors.actionAccent,
-                      ),
-                    ),
-                    const SizedBox(height: _headingTopGap),
-                    Text(
-                      l10n.subjectsHeading,
-                      key: const ValueKey('subjects-heading'),
-                      style: AppTypography.displayHero.copyWith(
-                        leadingDistribution: TextLeadingDistribution.even,
-                      ),
-                    ),
-                    const SizedBox(height: _subtitleTopGap),
-                    Text(
-                      l10n.subjectsSubtitle,
-                      key: const ValueKey('subjects-subtitle'),
-                      style: AppTypography.bodyDefault.copyWith(
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                    const SizedBox(height: _searchTopGap),
-                    AppSearchField(
-                      key: const ValueKey('subjects-search-field'),
+            ),
+            const SizedBox(height: 4),
+            const Text(
+              'Choose a subject to keep learning.',
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+                height: 1.3,
+                color: Color(0xFF4D566A),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Container(
+              height: 48,
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(15),
+                border: Border.all(color: const Color(0xFFE4E5E0)),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.search, size: 20, color: Color(0xFF153DCB)),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: TextField(
                       controller: _searchController,
-                      hintText: l10n.subjectsSearchHint,
-                      semanticsLabel: l10n.subjectsSearchSemantics,
-                      minHeight: _searchHeight,
-                      maxHeight: _searchHeight,
-                      isDense: true,
-                      outlineGapPadding: 0,
-                      textStyle: AppTypography.bodySmall,
-                      hintStyle: AppTypography.bodySmall.copyWith(
-                        color: AppColors.textSecondary,
+                      onChanged: (value) => setState(() => _query = value),
+                      style: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                        color: Color(0xFF11162A),
                       ),
-                      prefixIconSize: _searchIconSize,
-                      prefixIconColor: AppColors.textSecondary,
-                      prefixIconPadding: const EdgeInsets.only(
-                        left: _searchIconLeftPadding,
-                        right: _searchIconRightPadding,
+                      decoration: const InputDecoration(
+                        hintText: 'Filter subjects…',
+                        hintStyle: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                          color: Color(0xFF4D566A),
+                        ),
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        filled: false,
+                        isDense: true,
+                        contentPadding: EdgeInsets.zero,
                       ),
-                      prefixIconConstraints: const BoxConstraints(
-                        minWidth: _searchPrefixWidth,
-                        minHeight: _searchHeight,
-                      ),
-                      onChanged: (value) {
-                        setState(() {
-                          _query = value;
-                        });
-                      },
                     ),
-                    const SizedBox(height: _cardsTopGap),
-                    for (var i = 0; i < items.length; i++) ...[
-                      if (i > 0) const SizedBox(height: _cardGap),
-                      SubjectCard(
-                        key: ValueKey('subject-card-${items[i].id}'),
-                        tileKey: ValueKey('subject-tile-${items[i].id}'),
-                        titleKey: ValueKey('subject-title-${items[i].id}'),
-                        subtitleKey: ValueKey(
-                          'subject-subtitle-${items[i].id}',
-                        ),
-                        progressTrackKey: ValueKey(
-                          'subject-progress-track-${items[i].id}',
-                        ),
-                        progressFillKey: ValueKey(
-                          'subject-progress-fill-${items[i].id}',
-                        ),
-                        percentPillKey: ValueKey('subject-pill-${items[i].id}'),
-                        item: items[i],
-                        title: items[i].localizedTitle(l10n),
-                        subtitle: items[i].localizedSubtitle(l10n),
-                        onTap: widget.onSubjectTap != null
-                            ? () => widget.onSubjectTap!(items[i])
-                            : () => context.push(
-                                '/subjects/${subjectSlugForExploreId(items[i].id)}',
-                              ),
-                      ),
-                    ],
-                  ],
-                ),
+                  ),
+                ],
               ),
-            ],
-          ),
+            ),
+            const SizedBox(height: 16),
+            ...filtered.map((subject) {
+              final style =
+                  _kSubjectStyles[subject.id] ??
+                  const _SubjectCardStyle(
+                    icon: Icons.menu_book_rounded,
+                    iconColor: Color(0xFF153DCB),
+                    iconBg: Color(0xFFE8EEFF),
+                    pillBg: Color(0xFFE9EEFF),
+                    subtitleFallback: '',
+                  );
+              final slug = subjectSlugForExploreId(subject.id);
+              final subtitle = style.subtitleFallback.isNotEmpty
+                  ? style.subtitleFallback
+                  : subject.localizedSubtitle(l10n);
+
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Material(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(18),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(18),
+                    onTap: () => context.push('/subjects/$slug'),
+                    child: Container(
+                      constraints: const BoxConstraints(minHeight: 80),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: const Color(0xFFE7E5DB)),
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 50,
+                            height: 50,
+                            decoration: BoxDecoration(
+                              color: style.iconBg,
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: Icon(
+                              style.icon,
+                              size: 26,
+                              color: style.iconColor,
+                            ),
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  subject.localizedTitle(l10n),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontFamily: subject.isMalayalamScript
+                                        ? 'NotoSansMalayalam'
+                                        : 'Inter',
+                                    fontSize: 15,
+                                    fontWeight: subject.isMalayalamScript
+                                        ? FontWeight.w500
+                                        : FontWeight.w700,
+                                    color: const Color(0xFF101323),
+                                  ),
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  subtitle,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontFamily: 'Inter',
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                    color: Color(0xFF4D566A),
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(3),
+                                  child: LinearProgressIndicator(
+                                    value: (subject.percent / 100).clamp(
+                                      0.0,
+                                      1.0,
+                                    ),
+                                    minHeight: 5,
+                                    backgroundColor: const Color(0xFFE7EAF4),
+                                    valueColor:
+                                        const AlwaysStoppedAnimation<Color>(
+                                          Color(0xFF153DCB),
+                                        ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Container(
+                            width: 62,
+                            height: 34,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: style.pillBg,
+                              borderRadius: BorderRadius.circular(17),
+                            ),
+                            child: Text(
+                              '${subject.percent}%',
+                              style: const TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF101323),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          const Icon(
+                            Icons.chevron_right_rounded,
+                            size: 22,
+                            color: Color(0xFF101323),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            }),
+          ],
         ),
       ),
     );

@@ -1,57 +1,13 @@
-import 'dart:math' as math;
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../app/config/app_config.dart';
 import '../../../../app/router/route_names.dart';
-import '../../../../design_system/components/app_continue_lesson_card.dart';
-import '../../../../design_system/components/app_daily_gk_hero_card.dart';
-import '../../../../design_system/components/app_feedback_states.dart';
-import '../../../../design_system/components/app_home_header.dart';
-import '../../../../design_system/components/app_page_scaffold.dart';
-import '../../../../design_system/components/app_search_field.dart';
-import '../../../../design_system/components/app_subject_tile.dart';
-import '../../../../design_system/components/app_subject_tone.dart';
-import '../../../../design_system/tokens/app_colors.dart';
-import '../../../../design_system/tokens/app_spacing.dart';
-import '../../../../design_system/typography/app_typography.dart';
-import '../../../../l10n/app_localizations.dart';
-import '../../../profile/presentation/controllers/personal_setup_controller.dart';
-import '../../../profile/presentation/controllers/profile_controller.dart';
+import '../../../../ui/components/tudio_home_hero_illustration.dart';
+import '../../../../ui/components/tudio_primary_button.dart';
 import '../controllers/home_controller.dart';
 
-// TODO(design-system): promote 29/31 ExtraBold section title (-1.33 tracking) to AppTypography
-final TextStyle _exploreTitleStyle = AppTypography.headingScreen.copyWith(
-  fontSize: 29,
-  height: 31 / 29,
-  letterSpacing: -1.33,
-  leadingDistribution: TextLeadingDistribution.even,
-  color: AppColors.textPrimary,
-);
-
-// Figma "05 · Home" (154:965) layout constants.
-const double _searchMinHeight = 43;
-const double _heroEarthWidth = 150;
-const double _heroEarthHeight = 151;
-const int _heroEarthCacheWidth = 450;
-const double _continuePlaySize = 24;
-const double _continueActionHeight = 32;
-const double _tileMinHeight = 80;
-const double _tileChipSize = 33;
-const double _subjectAssetIconSize = 20.2;
-const double _subjectFallbackIconSize = 17;
-const double _subjectIconTiltRad = -12 * math.pi / 180;
-const int _subjectIconCacheWidth = 61;
-const double _tileHorizontalGap = 6;
-const double _tileVerticalGap = 8;
-const double _dockClearanceExtra = 104;
-const double _topBarSafeAreaThreshold = 40;
-// TODO(design-system): move to AppRadius once radius spec is confirmed
-const BorderRadius _pillRadius = BorderRadius.all(Radius.circular(999));
-
-/// Home dashboard matching Figma "05 · Home" (node 154:965).
+/// MagicPath `Home.tsx` / Stitch `05 · Home` dashboard for `newDesign`.
 class HomeDashboardScreen extends ConsumerStatefulWidget {
   const HomeDashboardScreen({super.key});
 
@@ -69,9 +25,8 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
     super.dispose();
   }
 
-  void _onSearchSubmitted(String query) {
-    final trimmed = query.trim();
-    if (trimmed.isEmpty) {
+  void _onSearch(String query) {
+    if (query.trim().isEmpty) {
       context.go(RoutePaths.globalSearch);
     } else {
       context.go(RoutePaths.searchResults);
@@ -81,284 +36,469 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
   @override
   Widget build(BuildContext context) {
     final summaryAsync = ref.watch(homeControllerProvider);
-    final flags = ref.watch(featureFlagsProvider);
-    final setupName = ref.watch(personalSetupProvider.select((s) => s.name));
-    final profileName = ref.watch(
-      profileControllerProvider.select((s) => s.profile?.name),
-    );
-    final l10n = AppLocalizations.of(context);
-    final studentName = setupName.trim().isNotEmpty
-        ? setupName.trim()
-        : ((profileName?.trim().isNotEmpty ?? false)
-              ? profileName!.trim()
-              : l10n.homeDefaultStudentName);
-    final padding = MediaQuery.paddingOf(context);
-    final topPadding = padding.top >= _topBarSafeAreaThreshold
-        ? padding.top
-        : (padding.top > 0 ? padding.top + AppSpacing.s8 : AppSpacing.s16);
-    final bottomPadding =
-        math.max(padding.bottom, AppSpacing.s16) + _dockClearanceExtra;
 
     return Scaffold(
-      backgroundColor: AppColors.surfaceCanvas,
-      body: summaryAsync.when(
-        loading: () => Padding(
-          padding: EdgeInsets.fromLTRB(
-            AppSpacing.screenInset,
-            topPadding,
-            AppSpacing.screenInset,
-            AppSpacing.s24,
+      key: const ValueKey('v2-home-screen'),
+      backgroundColor: const Color(0xFFFAF9F4),
+      body: SafeArea(
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 240),
+          switchInCurve: Curves.easeOutCubic,
+          child: summaryAsync.when(
+            loading: () => const Center(
+              key: ValueKey('v2-home-loading'),
+              child: CircularProgressIndicator(),
+            ),
+            error: (_, _) => Center(
+              key: const ValueKey('v2-home-error'),
+              child: TudioPrimaryButton(
+                label: 'Retry',
+                onPressed: () =>
+                    ref.read(homeControllerProvider.notifier).refresh(),
+              ),
+            ),
+            data: (summary) => ListView(
+              key: const ValueKey('v2-home-data'),
+              padding: const EdgeInsets.fromLTRB(22, 8, 22, 108),
+              children: [
+                const Text(
+                  'Study dashboard',
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 34,
+                    fontWeight: FontWeight.w800,
+                    height: 1.18,
+                    letterSpacing: -1.5,
+                    color: Color(0xFF11162A),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'Pick up a lesson or explore a subject.',
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                    height: 1.3,
+                    color: Color(0xFF4D566A),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                _SearchBox(
+                  controller: _searchController,
+                  onSubmitted: _onSearch,
+                ),
+                const SizedBox(height: 16),
+                _ContinueLearningHero(
+                  onResume: () =>
+                      context.push('/subjects/physics/chapters/2/play'),
+                ),
+                const SizedBox(height: 22),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text(
+                      'Explore subjects',
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.6,
+                        color: Color(0xFF11162A),
+                      ),
+                    ),
+                    InkWell(
+                      borderRadius: BorderRadius.circular(8),
+                      onTap: () => context.go(RoutePaths.learn),
+                      child: const Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 4,
+                          vertical: 6,
+                        ),
+                        child: Row(
+                          children: [
+                            Text(
+                              'View all',
+                              style: TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF153DCB),
+                              ),
+                            ),
+                            SizedBox(width: 4),
+                            Icon(
+                              Icons.arrow_forward,
+                              size: 14,
+                              color: Color(0xFF153DCB),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _SubjectGridCard(
+                        title: 'Mathematics',
+                        subtitle: 'Algebra & Geometry',
+                        icon: Icons.calculate_outlined,
+                        badgeColor: const Color(0xFFE8EEFF),
+                        iconColor: const Color(0xFF203DB7),
+                        onTap: () => context.push('/subjects/mathematics'),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _SubjectGridCard(
+                        title: 'Physics',
+                        subtitle: 'Waves & Optics',
+                        icon: Icons.science_outlined,
+                        badgeColor: const Color(0xFFF0EBFF),
+                        iconColor: const Color(0xFF543A9C),
+                        onTap: () => context.push('/subjects/physics'),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _SubjectGridCard(
+                        title: 'Chemistry',
+                        subtitle: 'Periodic Table & Mole',
+                        icon: Icons.biotech_outlined,
+                        badgeColor: const Color(0xFFFFF0D9),
+                        iconColor: const Color(0xFF814815),
+                        onTap: () => context.push('/subjects/chemistry'),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _SubjectGridCard(
+                        title: 'Biology',
+                        subtitle: 'Genetics & Cells',
+                        icon: Icons.eco_outlined,
+                        badgeColor: const Color(0xFFE2F3E9),
+                        iconColor: const Color(0xFF186148),
+                        onTap: () => context.push('/subjects/biology'),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                _DailyGkBanner(onTap: () => context.push(RoutePaths.gkDetail)),
+              ],
+            ),
           ),
-          child: const Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+        ),
+      ),
+    );
+  }
+}
+
+class _SearchBox extends StatelessWidget {
+  const _SearchBox({required this.controller, required this.onSubmitted});
+
+  final TextEditingController controller;
+  final ValueChanged<String> onSubmitted;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 48,
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(15),
+        border: Border.all(color: const Color(0xFFE4E5E0)),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.search, size: 20, color: Color(0xFF153DCB)),
+          const SizedBox(width: 10),
+          Expanded(
+            child: TextField(
+              controller: controller,
+              onSubmitted: onSubmitted,
+              textInputAction: TextInputAction.search,
+              style: const TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+                color: Color(0xFF11162A),
+              ),
+              decoration: const InputDecoration(
+                isCollapsed: true,
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                filled: false,
+                hintText: 'Search subjects, chapters or lessons',
+                hintStyle: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  color: Color(0xFF4D566A),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ContinueLearningHero extends StatelessWidget {
+  const _ContinueLearningHero({required this.onResume});
+
+  final VoidCallback onResume;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      constraints: const BoxConstraints(minHeight: 185),
+      padding: const EdgeInsets.fromLTRB(17, 16, 12, 16),
+      decoration: BoxDecoration(
+        color: const Color(0xFF153DCB),
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'CONTINUE LEARNING',
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.05,
+                    color: Color(0xFFDBE4FF),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Magnetic Effect\nof Current',
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 22,
+                    fontWeight: FontWeight.w700,
+                    height: 1.15,
+                    letterSpacing: -0.48,
+                    color: Colors.white,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Physics · Meera Teacher · Voice 1',
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w500,
+                    color: Color(0xFFE5EBFF),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Material(
+                  color: const Color(0xFFD1FA55),
+                  borderRadius: BorderRadius.circular(15),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(15),
+                    onTap: onResume,
+                    child: Container(
+                      height: 40,
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 19,
+                            height: 19,
+                            decoration: const BoxDecoration(
+                              color: Color(0xFF11162A),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.play_arrow,
+                              size: 13,
+                              color: Color(0xFFD1FA55),
+                            ),
+                          ),
+                          const SizedBox(width: 7),
+                          const Text(
+                            'Resume lesson',
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF11162A),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 6),
+          const TudioHomeHeroIllustration(
+            key: ValueKey('v2-home-illustration'),
+            width: 115,
+            height: 135,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SubjectGridCard extends StatelessWidget {
+  const _SubjectGridCard({
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.badgeColor,
+    required this.iconColor,
+    required this.onTap,
+  });
+
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final Color badgeColor;
+  final Color iconColor;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: Color(0xFFE4E5E0)),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(11, 9, 11, 10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              AppLoadingSkeleton(height: 24),
-              SizedBox(height: AppSpacing.s16),
-              AppLoadingSkeleton(height: 120),
+              Container(
+                width: 31,
+                height: 31,
+                decoration: BoxDecoration(
+                  color: badgeColor,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(icon, size: 18, color: iconColor),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF11162A),
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                subtitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 11,
+                  fontWeight: FontWeight.w500,
+                  color: Color(0xFF4D566A),
+                ),
+              ),
             ],
           ),
         ),
-        error: (_, _) => AppErrorState(
-          message: l10n.homeLoadError,
-          onRetry: () => ref.read(homeControllerProvider.notifier).refresh(),
-        ),
-        data: (_) => SingleChildScrollView(
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          padding: EdgeInsets.fromLTRB(
-            AppSpacing.screenInset,
-            topPadding,
-            AppSpacing.screenInset,
-            bottomPadding,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+      ),
+    );
+  }
+}
+
+class _DailyGkBanner extends StatelessWidget {
+  const _DailyGkBanner({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: const Color(0xFFEEF3E2),
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 11),
+          child: Row(
             children: [
-              AppHomeHeader(
-                nameKey: const ValueKey('home-header-name'),
-                subtitleKey: const ValueKey('home-header-subtitle'),
-                bellKey: const ValueKey('home-bell-button'),
-                avatarKey: const ValueKey('home-avatar-button'),
-                name: studentName,
-                subtitle: l10n.homeDefaultClassLine,
-                bellSemanticsLabel: l10n.homeNotificationsSemantics,
-                avatarSemanticsLabel: l10n.homeProfileSemantics,
-                onBellTap: () => context.push(RoutePaths.notifications),
-                onAvatarTap: () => context.go(RoutePaths.profile),
-              ),
-              const SizedBox(height: AppSpacing.s12),
-              AppSearchField(
-                key: const ValueKey('home-search-field'),
-                controller: _searchController,
-                hintText: l10n.homeSearchHint,
-                minHeight: _searchMinHeight,
-                verticalContentPadding: AppSpacing.s8,
-                onSubmitted: _onSearchSubmitted,
-              ),
-              const SizedBox(height: 14),
-              AppDailyGkHeroCard(
-                key: const ValueKey('home-hero-card'),
-                pillKey: const ValueKey('home-hero-pill'),
-                actionKey: const ValueKey('home-hero-action'),
-                pillLabel: l10n.homeHeroPill,
-                title: l10n.homeHeroTitle,
-                subtitle: l10n.homeHeroSubtitle,
-                actionLabel: l10n.homeHeroAction,
-                onActionPressed: flags.dailyGk
-                    ? () => context.go(RoutePaths.explore)
-                    : null,
-                artwork: ExcludeSemantics(
-                  child: Image.asset(
-                    'assets/illustrations/home_hero_earth.png',
-                    key: const ValueKey('home-hero-earth'),
-                    width: _heroEarthWidth,
-                    height: _heroEarthHeight,
-                    fit: BoxFit.contain,
-                    cacheWidth: _heroEarthCacheWidth,
-                    errorBuilder: (context, error, stackTrace) {
-                      // TODO(design): export 450x453 transparent earth artwork
-                      return const SizedBox(
-                        key: ValueKey('home-hero-earth-fallback'),
-                        width: _heroEarthWidth,
-                        height: _heroEarthHeight,
-                      );
-                    },
-                  ),
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFDFEBC6),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(
+                  Icons.lightbulb_outline,
+                  size: 20,
+                  color: Color(0xFF304821),
                 ),
               ),
-              const SizedBox(height: 11),
-              Text(
-                l10n.homeDailyCaption,
-                key: const ValueKey('home-daily-caption'),
-                style: AppTypography.labelDefault.copyWith(
-                  color: AppColors.textSecondary,
+              const SizedBox(width: 11),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Daily GK challenge',
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF11162A),
+                      ),
+                    ),
+                    SizedBox(height: 2),
+                    Text(
+                      'A little knowledge every day',
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                        color: Color(0xFF4D566A),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: AppSpacing.s12),
-              AppContinueLessonCard(
-                key: const ValueKey('home-continue-card'),
-                overline: l10n.homeContinueOverline,
-                title: l10n.homeDefaultContinueTitle,
-                metaLabel: l10n.homeDefaultContinueMeta,
-                actionLabel: l10n.homeContinueResume,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.s16,
-                  vertical: AppSpacing.s12,
-                ),
-                playCircleSize: _continuePlaySize,
-                actionMinHeight: _continueActionHeight,
-                actionHorizontalPadding: 14,
-                onPressed: () =>
-                    context.push('/subjects/physics/chapters/2/play'),
+              const Icon(
+                Icons.arrow_forward,
+                size: 18,
+                color: Color(0xFF304821),
               ),
-              const SizedBox(height: AppSpacing.s24),
-              AppSectionHeader(
-                key: const ValueKey('home-subjects-header'),
-                title: l10n.homeExploreSubjects,
-                titleStyle: _exploreTitleStyle,
-                padding: EdgeInsets.zero,
-                trailing: Semantics(
-                  button: true,
-                  label: l10n.homeViewAll,
-                  child: Material(
-                    key: const ValueKey('home-view-all-button'),
-                    color: AppColors.actionSubtle,
-                    borderRadius: _pillRadius,
-                    child: InkWell(
-                      onTap: () => context.go(RoutePaths.learn),
-                      borderRadius: _pillRadius,
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(
-                          minHeight: _continueActionHeight,
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.s16,
-                            vertical: AppSpacing.s6,
-                          ),
-                          child: Text(
-                            l10n.homeViewAll,
-                            style: AppTypography.labelDefault.copyWith(
-                              color: AppColors.textBrand,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: AppSpacing.s12),
-              Row(
-                children: [
-                  Expanded(
-                    child: AppSubjectTile(
-                      key: const ValueKey('home-tile-math'),
-                      tone: AppSubjectTone.mathematics,
-                      title: l10n.homeSubjectMathTitle,
-                      subtitle: l10n.homeSubjectMathSubtitle,
-                      minHeight: _tileMinHeight,
-                      chipSize: _tileChipSize,
-                      compact: true,
-                      padding: const EdgeInsets.fromLTRB(11, 10, 11, 10),
-                      icon: Image.asset(
-                        'assets/icons/subject_math.png',
-                        width: _subjectAssetIconSize,
-                        height: _subjectAssetIconSize,
-                        cacheWidth: _subjectIconCacheWidth,
-                        fit: BoxFit.contain,
-                        errorBuilder: (context, error, stackTrace) =>
-                            Transform.rotate(
-                              angle: _subjectIconTiltRad,
-                              child: const Icon(
-                                Icons.calculate_outlined,
-                                size: _subjectFallbackIconSize,
-                                color: AppColors.textBrand,
-                              ),
-                            ),
-                      ),
-                      onTap: () => context.push('/subjects/mathematics'),
-                    ),
-                  ),
-                  const SizedBox(width: _tileHorizontalGap),
-                  Expanded(
-                    child: AppSubjectTile(
-                      key: const ValueKey('home-tile-physics'),
-                      tone: AppSubjectTone.physics,
-                      title: l10n.homeSubjectPhysicsTitle,
-                      subtitle: l10n.homeSubjectPhysicsSubtitle,
-                      minHeight: _tileMinHeight,
-                      chipSize: _tileChipSize,
-                      compact: true,
-                      padding: const EdgeInsets.fromLTRB(11, 10, 11, 10),
-                      icon: Transform.rotate(
-                        angle: _subjectIconTiltRad,
-                        child: const Icon(
-                          Icons.bolt,
-                          size: _subjectFallbackIconSize,
-                          color: AppColors.textBrand,
-                        ),
-                      ),
-                      onTap: () => context.push('/subjects/physics'),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: _tileVerticalGap),
-              Row(
-                children: [
-                  Expanded(
-                    child: AppSubjectTile(
-                      key: const ValueKey('home-tile-chemistry'),
-                      tone: AppSubjectTone.chemistry,
-                      title: l10n.homeSubjectChemTitle,
-                      subtitle: l10n.homeSubjectChemSubtitle,
-                      minHeight: _tileMinHeight,
-                      chipSize: _tileChipSize,
-                      compact: true,
-                      padding: const EdgeInsets.fromLTRB(11, 10, 11, 10),
-                      icon: Image.asset(
-                        'assets/icons/subject_chemistry.png',
-                        width: _subjectAssetIconSize,
-                        height: _subjectAssetIconSize,
-                        cacheWidth: _subjectIconCacheWidth,
-                        fit: BoxFit.contain,
-                        errorBuilder: (context, error, stackTrace) =>
-                            Transform.rotate(
-                              angle: _subjectIconTiltRad,
-                              child: const Icon(
-                                Icons.science_outlined,
-                                size: _subjectFallbackIconSize,
-                                color: AppColors.textBrand,
-                              ),
-                            ),
-                      ),
-                      onTap: () => context.push('/subjects/chemistry'),
-                    ),
-                  ),
-                  const SizedBox(width: _tileHorizontalGap),
-                  Expanded(
-                    child: AppSubjectTile(
-                      key: const ValueKey('home-tile-biology'),
-                      tone: AppSubjectTone.biology,
-                      title: l10n.homeSubjectBioTitle,
-                      subtitle: l10n.homeSubjectBioSubtitle,
-                      minHeight: _tileMinHeight,
-                      chipSize: _tileChipSize,
-                      compact: true,
-                      padding: const EdgeInsets.fromLTRB(11, 10, 11, 10),
-                      icon: Transform.rotate(
-                        angle: _subjectIconTiltRad,
-                        child: const Icon(
-                          Icons.eco_outlined,
-                          size: _subjectFallbackIconSize,
-                          color: AppColors.textBrand,
-                        ),
-                      ),
-                      onTap: () => context.push('/subjects/biology'),
-                    ),
-                  ),
-                ],
-              ),
+              const SizedBox(width: 4),
             ],
           ),
         ),
