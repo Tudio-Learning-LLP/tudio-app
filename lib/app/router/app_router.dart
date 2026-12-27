@@ -15,7 +15,7 @@ import '../../features/authentication/presentation/screens/phone_login_screen.da
 import '../../features/authentication/presentation/screens/splash_screen.dart';
 import '../../features/curriculum/presentation/screens/chapter_list_screen.dart';
 import '../../features/curriculum/presentation/screens/subject_list_screen.dart';
-import '../../features/daily_gk/presentation/screens/explore_landing_screen.dart';
+import '../../features/daily_gk/presentation/screens/daily_gk_screen.dart';
 import '../../features/downloads/presentation/screens/downloads_screen.dart';
 import '../../features/home/presentation/screens/home_dashboard_screen.dart';
 import '../../features/mock_test/data/mock_test_catalog.dart';
@@ -43,8 +43,6 @@ import 'route_names.dart';
 const Set<String> _shellTabPaths = {
   RoutePaths.home,
   RoutePaths.learn,
-  RoutePaths.tests,
-  RoutePaths.explore,
   RoutePaths.profile,
 };
 
@@ -104,7 +102,8 @@ Widget _buildGuardedPlaceholder(
     case RoutePaths.testResult:
       return const TestResultScreen();
     case RoutePaths.explore:
-      return const ExploreLandingScreen();
+    case RoutePaths.gkDetail:
+      return const DailyGkScreen(showBackBar: true);
     case RoutePaths.profile:
       return const ProfileScreen();
     default:
@@ -112,15 +111,67 @@ Widget _buildGuardedPlaceholder(
   }
 }
 
+Page<void> _smoothSlidePage(LocalKey key, Widget child) {
+  return CustomTransitionPage<void>(
+    key: key,
+    reverseTransitionDuration: const Duration(milliseconds: 260),
+    child: child,
+    transitionsBuilder: (context, animation, secondaryAnimation, child) {
+      final curved = CurvedAnimation(
+        parent: animation,
+        curve: Curves.easeOutCubic,
+        reverseCurve: Curves.easeInCubic,
+      );
+      return FadeTransition(
+        opacity: curved,
+        child: SlideTransition(
+          position: Tween<Offset>(
+            begin: const Offset(0.14, 0),
+            end: Offset.zero,
+          ).animate(curved),
+          child: child,
+        ),
+      );
+    },
+  );
+}
+
 GoRoute _routeFromMetadata(RouteMetadata meta, Ref ref) {
+  Widget buildChild(BuildContext context) {
+    return Consumer(
+      builder: (context, widgetRef, _) => _buildGuardedPlaceholder(
+        meta,
+        widgetRef.watch(featureFlagsProvider),
+        widgetRef.watch(routeGuardStateProvider),
+      ),
+    );
+  }
+
+  if (meta.path == RoutePaths.onboardingGender ||
+      meta.path == RoutePaths.onboardingSyllabus) {
+    return GoRoute(
+      name: meta.name,
+      path: meta.path,
+      pageBuilder: (context, state) => NoTransitionPage<void>(
+        key: state.pageKey,
+        child: buildChild(context),
+      ),
+    );
+  }
+
+  if (_shellTabPaths.contains(meta.path)) {
+    return GoRoute(
+      name: meta.name,
+      path: meta.path,
+      builder: (context, state) => buildChild(context),
+    );
+  }
+
   return GoRoute(
     name: meta.name,
     path: meta.path,
-    builder: (context, state) => _buildGuardedPlaceholder(
-      meta,
-      ref.read(featureFlagsProvider),
-      ref.read(routeGuardStateProvider),
-    ),
+    pageBuilder: (context, state) =>
+        _smoothSlidePage(state.pageKey, buildChild(context)),
   );
 }
 
@@ -159,7 +210,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       );
     },
     routes: [
-      StatefulShellRoute.indexedStack(
+      StatefulShellRoute(
+        navigatorContainerBuilder: (context, navigationShell, children) {
+          return ShellSliderBody(
+            currentIndex: navigationShell.currentIndex,
+            branchOrder: const [0, 1, 2],
+            children: children,
+          );
+        },
         builder: (context, state, navigationShell) {
           return AppShell(navigationShell: navigationShell);
         },
@@ -169,12 +227,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           ),
           StatefulShellBranch(
             routes: [_routeFromMetadata(metaFor(RoutePaths.learn), ref)],
-          ),
-          StatefulShellBranch(
-            routes: [_routeFromMetadata(metaFor(RoutePaths.tests), ref)],
-          ),
-          StatefulShellBranch(
-            routes: [_routeFromMetadata(metaFor(RoutePaths.explore), ref)],
           ),
           StatefulShellBranch(
             routes: [_routeFromMetadata(metaFor(RoutePaths.profile), ref)],
@@ -188,16 +240,22 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           final slug = state.pathParameters['subjectId'];
           return findSubjectBySlug(slug) == null ? RoutePaths.learn : null;
         },
-        builder: (context, state) {
+        pageBuilder: (context, state) {
           final subject = findSubjectBySlug(state.pathParameters['subjectId'])!;
           final tab = state.uri.queryParameters['tab'];
-          return SubjectDetailScreen(
-            subject: subject,
-            initialTabIndex: tab == 'revision' ? 1 : 0,
-            onMockTestsTap: () =>
-                context.push('/subjects/${subject.slug}/chapters/1/mock-test'),
-            onRevisionMockTestsTap: () =>
-                context.push('/subjects/${subject.slug}/chapters/1/mock-test'),
+          final initialTabIndex = tab == 'revision' ? 1 : 0;
+          return _smoothSlidePage(
+            state.pageKey,
+            SubjectDetailScreen(
+              subject: subject,
+              initialTabIndex: initialTabIndex,
+              onMockTestsTap: () => context.push(
+                '/subjects/${subject.slug}/chapters/1/mock-test',
+              ),
+              onRevisionMockTestsTap: () => context.push(
+                '/subjects/${subject.slug}/chapters/1/mock-test',
+              ),
+            ),
           );
         },
       ),
@@ -214,7 +272,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           }
           return null;
         },
-        builder: (context, state) {
+        pageBuilder: (context, state) {
           final subject = findSubjectBySlug(state.pathParameters['subjectId'])!;
           final number = int.parse(state.pathParameters['chapterNumber']!);
           final chapter = findChapterByNumber(subject, number)!;
@@ -258,12 +316,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             waveform: base?.waveform,
             isMalayalamTitle: subject.isMalayalamScript,
           );
-          return AudioPlayerChapterScreen(
-            audio: audio,
-            subjectName: subjectName,
-            subjectIconAsset: subject.iconAsset,
-            onMockTestTap: () => context.push(
-              '/subjects/${subject.slug}/chapters/${chapter.number}/mock-test',
+          return _smoothSlidePage(
+            state.pageKey,
+            AudioPlayerChapterScreen(
+              audio: audio,
+              subjectName: subjectName,
+              onMockTestTap: () => context.push(
+                '/subjects/${subject.slug}/chapters/${chapter.number}/mock-test',
+              ),
             ),
           );
         },
@@ -281,7 +341,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           }
           return null;
         },
-        builder: (context, state) {
+        pageBuilder: (context, state) {
           final subject = findSubjectBySlug(state.pathParameters['subjectId'])!;
           final number = int.parse(state.pathParameters['chapterNumber']!);
           final chapter = findChapterByNumber(subject, number)!;
@@ -292,16 +352,21 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 chapterNumber: number,
                 chapterTitle: chapter.title,
               );
-          return MockTestScreen(
-            test: test,
-            // Save attempt and replace Mock test with Test Results so back
-            // cannot re-enter a submitted attempt.
-            onAttemptFinished: (attempt) {
-              ref.read(lastMockAttemptProvider.notifier).save(attempt);
-              context.pushReplacement(
-                '/subjects/${subject.slug}/chapters/$number/mock-test/results',
-              );
-            },
+          return _smoothSlidePage(
+            state.pageKey,
+            Consumer(
+              builder: (context, ref, _) {
+                return MockTestScreen(
+                  test: test,
+                  onAttemptFinished: (MockAttempt attempt) {
+                    ref.read(lastMockAttemptProvider.notifier).save(attempt);
+                    context.pushReplacement(
+                      '/subjects/${subject.slug}/chapters/$number/mock-test/results',
+                    );
+                  },
+                );
+              },
+            ),
           );
         },
       ),
@@ -318,7 +383,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           }
           return null;
         },
-        builder: (context, state) {
+        pageBuilder: (context, state) {
           final subject = findSubjectBySlug(state.pathParameters['subjectId'])!;
           final number = int.parse(state.pathParameters['chapterNumber']!);
           final chapter = findChapterByNumber(subject, number)!;
@@ -339,27 +404,42 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                   total: test.questions.length,
                 );
           void returnToSubject() => context.go('/subjects/${subject.slug}');
-          return TestResultsScreen(
-            test: test,
-            attempt: attempt,
-            onReviewAnswers: () => context.push(
-              '/subjects/${subject.slug}/chapters/$number/mock-test/review',
+          return _smoothSlidePage(
+            state.pageKey,
+            Consumer(
+              builder: (context, ref, _) {
+                void handleReview() => context.push(
+                  '/subjects/${subject.slug}/chapters/$number/mock-test/review',
+                );
+                void handleTryAgain() {
+                  ref.read(lastMockAttemptProvider.notifier).clear();
+                  context.pushReplacement(
+                    '/subjects/${subject.slug}/chapters/$number/mock-test',
+                  );
+                }
+
+                void handleSummary() {
+                  final hasAudio =
+                      findChapterAudio(subject.slug, number) != null;
+                  if (hasAudio) {
+                    context.push(
+                      '/subjects/${subject.slug}/chapters/$number/play',
+                    );
+                  } else {
+                    context.push('/subjects/${subject.slug}/chapters/$number');
+                  }
+                }
+
+                return TestResultsScreen(
+                  test: test,
+                  attempt: attempt,
+                  onReviewAnswers: handleReview,
+                  onTryAgain: handleTryAgain,
+                  onContinueLearning: returnToSubject,
+                  onSummaryTap: handleSummary,
+                );
+              },
             ),
-            onTryAgain: () {
-              ref.read(lastMockAttemptProvider.notifier).clear();
-              context.pushReplacement(
-                '/subjects/${subject.slug}/chapters/$number/mock-test',
-              );
-            },
-            onContinueLearning: returnToSubject,
-            onSummaryTap: () {
-              final hasAudio = findChapterAudio(subject.slug, number) != null;
-              if (hasAudio) {
-                context.push('/subjects/${subject.slug}/chapters/$number/play');
-              } else {
-                context.push('/subjects/${subject.slug}/chapters/$number');
-              }
-            },
           );
         },
       ),
@@ -376,7 +456,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           }
           return null;
         },
-        builder: (context, state) {
+        pageBuilder: (context, state) {
           final subject = findSubjectBySlug(state.pathParameters['subjectId'])!;
           final number = int.parse(state.pathParameters['chapterNumber']!);
           final chapter = findChapterByNumber(subject, number)!;
@@ -396,12 +476,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                   correctCount: 0,
                   total: test.questions.length,
                 );
-          return ReviewAnswersScreen(
-            test: test,
-            attempt: attempt,
-            onBackToResults: () {
-              if (context.canPop()) context.pop();
-            },
+          return _smoothSlidePage(
+            state.pageKey,
+            ReviewAnswersScreen(
+              test: test,
+              attempt: attempt,
+              onBackToResults: () {
+                if (context.canPop()) context.pop();
+              },
+            ),
           );
         },
       ),
@@ -418,7 +501,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           }
           return null;
         },
-        builder: (context, state) {
+        pageBuilder: (context, state) {
           final subject = findSubjectBySlug(state.pathParameters['subjectId'])!;
           final number = int.parse(state.pathParameters['chapterNumber']!);
           final chapter = findChapterByNumber(subject, number)!;
@@ -453,24 +536,27 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             context.push(uri.toString());
           }
 
-          return ChooseVoiceScreen(
-            subjectTitle: subjectTitle,
-            chapterNumber: chapter.number,
-            chapterTitle: chapter.title,
-            onPreview: (voice) {
-              final langCode = voice.languageCode == 'en' ? 'en' : 'ml';
-              openPlayer(
+          return _smoothSlidePage(
+            state.pageKey,
+            ChooseVoiceScreen(
+              subjectTitle: subjectTitle,
+              chapterNumber: chapter.number,
+              chapterTitle: chapter.title,
+              onPreview: (voice) {
+                final langCode = voice.languageCode == 'en' ? 'en' : 'ml';
+                openPlayer(
+                  voice.displayName,
+                  voice.shortName,
+                  voice.durationSeconds,
+                  langCode,
+                );
+              },
+              onContinue: (voice, languageCode) => openPlayer(
                 voice.displayName,
                 voice.shortName,
                 voice.durationSeconds,
-                langCode,
-              );
-            },
-            onContinue: (voice, languageCode) => openPlayer(
-              voice.displayName,
-              voice.shortName,
-              voice.durationSeconds,
-              languageCode,
+                languageCode,
+              ),
             ),
           );
         },

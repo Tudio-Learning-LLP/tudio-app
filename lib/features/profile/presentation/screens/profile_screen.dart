@@ -1,229 +1,128 @@
-import 'dart:math' as math;
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../design_system/components/app_context_badge.dart';
-import '../../../../design_system/components/app_primary_button.dart';
-import '../../../../design_system/components/app_profile_settings_row.dart';
-import '../../../../design_system/components/app_student_identity_card.dart';
-import '../../../../design_system/tokens/app_colors.dart';
-import '../../../../design_system/tokens/app_spacing.dart';
-import '../../../../design_system/tokens/color_palette.dart';
-import '../../../../design_system/typography/app_typography.dart';
-import '../../../../l10n/app_localizations.dart';
-import '../controllers/personal_setup_controller.dart';
+import '../../../../app/router/route_names.dart';
+import '../../../authentication/presentation/controllers/auth_controller.dart';
 import '../controllers/profile_controller.dart';
 
-// TODO(content): Replace fixture academic metadata with backend/state values.
-const String _fixtureClassBadge = 'CLASS 10 · KERALA SCERT';
-const String _fixtureSyllabusTitle = 'Kerala State Syllabus · SSLC';
-const String _fixtureClassSubtitle = 'Class 10';
-const String _fixtureAcademicYear = '2026–27';
-const String _fixtureValidityDate = '31 March 2027';
-const String _fixtureStatusLabel = 'Active';
-
-// TODO(figma-value): provisional ~36px w800 student name & ~24px w800 heading.
-const TextStyle _identityNameStyle = TextStyle(
-  fontFamily: AppTypography.interFontFamily,
-  fontSize: 32,
-  height: 35 / 32,
-  fontWeight: FontWeight.w800,
-  letterSpacing: -1.0,
-  leadingDistribution: TextLeadingDistribution.even,
-  color: AppColors.textOnAction,
-);
-
-final TextStyle _preferencesHeadingStyle = AppTypography.headingSection
-    .copyWith(
-      fontWeight: FontWeight.w800,
-      letterSpacing: -0.5,
-      color: AppColors.textPrimary,
-    );
-
-const BorderRadius _identityRadius = BorderRadius.all(Radius.circular(28));
-const BorderRadius _syllabusRadius = BorderRadius.all(Radius.circular(24));
-const BorderRadius _avatarTileRadius = BorderRadius.all(Radius.circular(20));
-const BorderRadius _rowRadius = BorderRadius.all(Radius.circular(24));
-const BorderRadius _pillRadius = BorderRadius.all(Radius.circular(999));
-
-const double _badgeMinWidth = 114;
-const double _badgeHeight = 30;
-const double _rowMinHeight = 48;
-const double _rowGap = 7;
-const double _rowChipSize = 37;
-const double _dockClearanceExtra = 104;
-
-/// Returns the avatar asset path based on setup gender.
-/// DERIVED fallback: Other / unset uses female avatar (flagged for lead).
-String profileAvatarAssetForGender(String? gender) {
-  final normalized = gender?.trim().toLowerCase() ?? '';
-  if (normalized == 'male') {
-    return 'assets/illustrations/avatar_male.png';
-  }
-  return 'assets/illustrations/avatar_female.png';
-}
-
-/// Profile tab matching Figma "15 · Profile" (My account).
+/// MagicPath `Frame15Profile` / Stitch `15 · Profile` screen for `newDesign`.
 class ProfileScreen extends ConsumerWidget {
-  const ProfileScreen({
-    super.key,
-    this.onShareProgress,
-    this.onRevisionHistory,
-    this.onDownloadedLessons,
-    this.onLanguagePreferences,
-    this.onLogOut,
-  });
-
-  /// Unwired callbacks by default per spec (no dialog / no session change).
-  final VoidCallback? onShareProgress;
-  final VoidCallback? onRevisionHistory;
-  final VoidCallback? onDownloadedLessons;
-  final VoidCallback? onLanguagePreferences;
-  final VoidCallback? onLogOut;
+  const ProfileScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final setupState = ref.watch(personalSetupProvider);
     final profile = ref.watch(profileControllerProvider).profile;
-    final studentName = setupState.name.trim().isNotEmpty
-        ? setupState.name.trim()
-        : ((profile?.name.trim().isNotEmpty ?? false)
-              ? profile!.name.trim()
-              : l10n.homeDefaultStudentName);
-    final effectiveGender = setupState.gender?.name ?? profile?.gender;
-    final avatarAsset = profileAvatarAssetForGender(effectiveGender);
-    final isMlName = RegExp(r'[\u0D00-\u0D7F]').hasMatch(studentName);
-    final padding = MediaQuery.paddingOf(context);
-    final topPadding = padding.top >= 40
-        ? padding.top
-        : (padding.top > 0 ? padding.top + AppSpacing.s8 : AppSpacing.s16);
-    final bottomPadding =
-        math.max(padding.bottom, AppSpacing.s16) + _dockClearanceExtra;
+    final rawName = (profile?.name ?? '').trim();
+    final fullName = rawName.isEmpty ? 'Ananya Krishnan' : rawName;
+    final nameParts = fullName.split(RegExp(r'\s+'));
+    final firstName = nameParts.first;
+    final lastName = nameParts.length > 1 ? nameParts.sublist(1).join(' ') : '';
+    final classLevel = profile?.classLevel ?? 10;
 
     return Scaffold(
-      backgroundColor: AppColors.surfaceCanvas,
-      body: SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(
-          AppSpacing.screenInset,
-          topPadding,
-          AppSpacing.screenInset,
-          bottomPadding,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+      key: const ValueKey('v2-profile-screen'),
+      backgroundColor: const Color(0xFFFFFDF4),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(22, 8, 22, 108),
           children: [
             SizedBox(
-              height: 44,
-              child: Row(
+              height: 196,
+              child: Stack(
+                alignment: Alignment.center,
                 children: [
-                  Expanded(
-                    child: Text(
-                      l10n.profileBarTitle,
-                      key: const ValueKey('profile-bar-title'),
-                      style: AppTypography.bodyStrong.copyWith(
-                        fontSize: 18,
-                        height: 22 / 18,
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: Image.asset(
+                        'assets/illustrations/profile_backdrop.png',
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => const SizedBox.shrink(),
                       ),
                     ),
                   ),
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      minWidth: _badgeMinWidth,
-                      minHeight: _badgeHeight,
-                    ),
-                    child: AppContextBadge(
-                      key: const ValueKey('profile-student-badge'),
-                      label: l10n.profileBadgeStudent,
-                      horizontalPadding: 16,
-                      verticalPadding: 7,
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: Image.asset(
+                      'assets/illustrations/profile_avatar.png',
+                      height: 145,
+                      fit: BoxFit.contain,
+                      errorBuilder: (_, _, _) => const Icon(
+                        Icons.person_rounded,
+                        size: 84,
+                        color: Color(0xFF073DD0),
+                      ),
                     ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 12),
-            AppStudentIdentityCard(
-              cardKey: const ValueKey('profile-identity-card'),
-              pillKey: const ValueKey('profile-identity-pill'),
-              nameKey: const ValueKey('profile-identity-name'),
-              metaKey: const ValueKey('profile-identity-meta'),
-              avatarTileKey: const ValueKey('profile-avatar-tile'),
-              minHeight: 164,
-              borderRadius: _identityRadius,
-              gradient: const LinearGradient(
-                begin: Alignment.bottomLeft,
-                end: Alignment.topRight,
-                colors: [
-                  ColorPalette.subjectHeroBgBottom,
-                  AppColors.actionAccent,
-                ],
-              ),
-              badgeLabel: _fixtureClassBadge,
-              name: studentName,
-              nameStyle: isMlName
-                  ? _identityNameStyle.copyWith(
-                      fontFamily: AppTypography.malayalamFontFamily,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0,
-                    )
-                  : _identityNameStyle,
-              metaLabel: l10n.profileAcademicYear(_fixtureAcademicYear),
-              avatarTileColor: AppColors.subjectChemistry,
-              avatarTileSize: 66,
-              avatarTileRadius: _avatarTileRadius,
-              rotateAvatarTile: true,
-              artwork: Image.asset(
-                avatarAsset,
-                key: ValueKey('profile-avatar-$avatarAsset'),
-                width: 35,
-                height: 40,
-                fit: BoxFit.contain,
-                // TODO(design): drop avatar_female.png & avatar_male.png in assets/illustrations/.
-                errorBuilder: (context, error, stackTrace) => const Icon(
-                  Icons.person_outline,
-                  key: ValueKey('profile-avatar-fallback'),
-                  size: 32,
-                  color: AppColors.textBrand,
-                ),
+            const SizedBox(height: 4),
+            Text(
+              'CLASS $classLevel · KERALA SCERT',
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: Color(0xFF073DD0),
               ),
             ),
-            const SizedBox(height: 16),
-            Container(
-              key: const ValueKey('profile-syllabus-card'),
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-              decoration: BoxDecoration(
-                color: AppColors.surfaceCard,
-                borderRadius: _syllabusRadius,
-                border: Border.all(color: AppColors.borderDefault),
+            const SizedBox(height: 2),
+            Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: lastName.isEmpty ? firstName : '$firstName ',
+                    style: const TextStyle(color: Color(0xFF101323)),
+                  ),
+                  if (lastName.isNotEmpty)
+                    TextSpan(
+                      text: lastName,
+                      style: const TextStyle(color: Color(0xFF073DD0)),
+                    ),
+                ],
               ),
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 35,
+                fontWeight: FontWeight.w900,
+                height: 1.2,
+                letterSpacing: -1.3,
+              ),
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'Academic year 2026–27',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+                color: Color(0xFF4D566A),
+              ),
+            ),
+            const SizedBox(height: 18),
+            const Divider(height: 1, thickness: 1, color: Color(0xFFDEDFD8)),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 14),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Row(
                     children: [
-                      ExcludeSemantics(
-                        child: Container(
-                          width: 40,
-                          height: 40,
-                          decoration: const BoxDecoration(
-                            color: AppColors.actionSubtle,
-                            shape: BoxShape.circle,
-                          ),
-                          alignment: Alignment.center,
-                          child: Image.asset(
-                            'assets/icons/nav_learn_book.png',
-                            width: 20,
-                            height: 20,
-                            color: AppColors.textBrand,
-                            errorBuilder: (context, error, stackTrace) =>
-                                const Icon(
-                                  Icons.menu_book_outlined,
-                                  size: 20,
-                                  color: AppColors.textBrand,
-                                ),
-                          ),
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFE8EEFF),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Icon(
+                          Icons.menu_book_rounded,
+                          size: 20,
+                          color: Color(0xFF203DB7),
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -232,14 +131,23 @@ class ProfileScreen extends ConsumerWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             const Text(
-                              _fixtureSyllabusTitle,
-                              style: AppTypography.headingCard,
+                              'Kerala State Syllabus · SSLC',
+                              style: TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                                height: 1.2,
+                                color: Color(0xFF101323),
+                              ),
                             ),
+                            const SizedBox(height: 2),
                             Text(
-                              _fixtureClassSubtitle,
-                              style: AppTypography.labelAction.copyWith(
+                              'Class $classLevel',
+                              style: const TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 12,
                                 fontWeight: FontWeight.w500,
-                                color: AppColors.textSecondary,
+                                color: Color(0xFF4D566A),
                               ),
                             ),
                           ],
@@ -248,134 +156,193 @@ class ProfileScreen extends ConsumerWidget {
                     ],
                   ),
                   const SizedBox(height: 12),
-                  const Divider(height: 1, color: AppColors.borderDefault),
-                  const SizedBox(height: 12),
+                  const Divider(
+                    height: 1,
+                    thickness: 1,
+                    color: Color(0xFFDEDFD8),
+                  ),
+                  const SizedBox(height: 14),
                   Row(
                     children: [
-                      Expanded(
+                      const Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              l10n.profileCourseValidity,
-                              style: AppTypography.bodyStrong,
+                              'Course validity',
+                              style: TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF101B35),
+                              ),
                             ),
+                            SizedBox(height: 2),
                             Text(
-                              l10n.profileAccessEnds(_fixtureValidityDate),
-                              style: AppTypography.bodyDefault.copyWith(
-                                color: AppColors.textSecondary,
+                              'Access ends 31 March 2027',
+                              style: TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 14,
+                                fontWeight: FontWeight.w500,
+                                color: Color(0xFF4A5A74),
                               ),
                             ),
                           ],
                         ),
                       ),
                       Container(
-                        key: const ValueKey('profile-status-pill'),
-                        constraints: const BoxConstraints(
-                          minWidth: 72,
-                          minHeight: 26,
-                        ),
-                        padding: const EdgeInsets.symmetric(horizontal: 14),
-                        decoration: const BoxDecoration(
-                          color: AppColors.successSurface,
-                          borderRadius: _pillRadius,
-                        ),
+                        width: 72,
+                        height: 26,
                         alignment: Alignment.center,
-                        child: Text(
-                          _fixtureStatusLabel,
-                          style: AppTypography.labelDefault.copyWith(
-                            color: AppColors.successInk,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFE5F5B2),
+                          borderRadius: BorderRadius.circular(13),
+                        ),
+                        child: const Text(
+                          'Active',
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF102450),
                           ),
                         ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 14),
-                  AppPrimaryButton(
-                    key: const ValueKey('profile-share-button'),
-                    label: l10n.profileShareProgress,
-                    minHeight: 42,
-                    showArrow: false,
-                    labelStyle: AppTypography.bodyStrong,
-                    onPressed: onShareProgress ?? () {},
+                  SizedBox(
+                    height: 42,
+                    child: ElevatedButton(
+                      onPressed: () {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Progress summary ready to share.'),
+                          ),
+                        );
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFFCDFA46),
+                        foregroundColor: const Color(0xFF101323),
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(22),
+                        ),
+                      ),
+                      child: const Text(
+                        'Share Progress',
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 22),
-            Text(
-              l10n.profileSectionPreferences,
-              key: const ValueKey('profile-preferences-heading'),
-              style: _preferencesHeadingStyle,
-            ),
-            const SizedBox(height: 10),
-            AppProfileSettingsRow(
-              cardKey: const ValueKey('profile-row-history'),
-              chipKey: const ValueKey('profile-chip-history'),
-              minHeight: _rowMinHeight,
-              borderRadius: _rowRadius,
-              chipSize: _rowChipSize,
-              verticalPadding: 6,
-              // Placeholder icon: export clock-rewind glyph from Figma.
-              icon: const Icon(
-                Icons.history,
-                size: 20,
-                color: AppColors.textBrand,
+            const SizedBox(height: 6),
+            const Text(
+              'Preferences',
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 22,
+                fontWeight: FontWeight.w800,
+                color: Color(0xFF101323),
               ),
-              label: l10n.profilePrefRevisionHistory,
-              onTap: onRevisionHistory ?? () {},
             ),
-            const SizedBox(height: _rowGap),
-            AppProfileSettingsRow(
-              cardKey: const ValueKey('profile-row-downloads'),
-              chipKey: const ValueKey('profile-chip-downloads'),
-              minHeight: _rowMinHeight,
-              borderRadius: _rowRadius,
-              chipSize: _rowChipSize,
-              verticalPadding: 6,
-              // Placeholder icon: export download glyph from Figma.
-              icon: const Icon(
-                Icons.download_outlined,
-                size: 20,
-                color: AppColors.textBrand,
+            const SizedBox(height: 4),
+            _PreferenceRow(
+              icon: Icons.history_rounded,
+              iconBg: const Color(0xFFE8EEFF),
+              iconColor: const Color(0xFF203DB7),
+              label: 'Revision history',
+              onTap: () => context.push(RoutePaths.revisionDashboard),
+            ),
+            const Divider(height: 1, thickness: 1, color: Color(0xFFDEDFD8)),
+            _PreferenceRow(
+              icon: Icons.download_rounded,
+              iconBg: const Color(0xFFE2F3E9),
+              iconColor: const Color(0xFF186148),
+              label: 'Downloaded lessons',
+              onTap: () => context.push(RoutePaths.downloads),
+            ),
+            const Divider(height: 1, thickness: 1, color: Color(0xFFDEDFD8)),
+            _PreferenceRow(
+              icon: Icons.language_rounded,
+              iconBg: const Color(0xFFF0EBFF),
+              iconColor: const Color(0xFF543A9C),
+              label: 'Language preferences (ML / EN)',
+              onTap: () => context.push(RoutePaths.languageSettings),
+            ),
+            const Divider(height: 1, thickness: 1, color: Color(0xFFDEDFD8)),
+            _PreferenceRow(
+              icon: Icons.logout_rounded,
+              iconBg: const Color(0xFFFFF0D9),
+              iconColor: const Color(0xFF814815),
+              label: 'Log out',
+              onTap: () => ref.read(authControllerProvider.notifier).logout(),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PreferenceRow extends StatelessWidget {
+  const _PreferenceRow({
+    required this.icon,
+    required this.iconBg,
+    required this.iconColor,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final Color iconBg;
+  final Color iconColor;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: onTap,
+      child: SizedBox(
+        height: 54,
+        child: Row(
+          children: [
+            const SizedBox(width: 8),
+            Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: iconBg,
+                borderRadius: BorderRadius.circular(12),
               ),
-              label: l10n.profilePrefDownloadedLessons,
-              onTap: onDownloadedLessons ?? () {},
+              child: Icon(icon, size: 19, color: iconColor),
             ),
-            const SizedBox(height: _rowGap),
-            AppProfileSettingsRow(
-              cardKey: const ValueKey('profile-row-language'),
-              chipKey: const ValueKey('profile-chip-language'),
-              minHeight: _rowMinHeight,
-              borderRadius: _rowRadius,
-              chipSize: _rowChipSize,
-              verticalPadding: 6,
-              // Placeholder icon: export globe glyph from Figma.
-              icon: const Icon(
-                Icons.public,
-                size: 20,
-                color: AppColors.textBrand,
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                label,
+                style: const TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF101323),
+                ),
               ),
-              label: l10n.profilePrefLanguage,
-              onTap: onLanguagePreferences ?? () {},
             ),
-            const SizedBox(height: _rowGap),
-            AppProfileSettingsRow(
-              cardKey: const ValueKey('profile-row-logout'),
-              chipKey: const ValueKey('profile-chip-logout'),
-              minHeight: _rowMinHeight,
-              borderRadius: _rowRadius,
-              chipSize: _rowChipSize,
-              verticalPadding: 6,
-              // Placeholder icon: export logout glyph from Figma.
-              icon: const Icon(
-                Icons.logout,
-                size: 20,
-                color: AppColors.textBrand,
-              ),
-              label: l10n.profilePrefLogOut,
-              onTap: onLogOut ?? () {},
+            const Icon(
+              Icons.chevron_right_rounded,
+              size: 19,
+              color: Color(0xFF101323),
             ),
+            const SizedBox(width: 10),
           ],
         ),
       ),

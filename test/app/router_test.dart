@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:tudio_app/app/app.dart';
 import 'package:tudio_app/app/config/app_config.dart';
 import 'package:tudio_app/app/config/environment.dart';
@@ -12,7 +13,7 @@ import 'package:tudio_app/features/audio_lessons/presentation/screens/choose_voi
 import 'package:tudio_app/features/authentication/presentation/screens/otp_verification_screen.dart';
 import 'package:tudio_app/features/authentication/presentation/screens/phone_login_screen.dart';
 import 'package:tudio_app/features/authentication/presentation/screens/splash_screen.dart';
-import 'package:tudio_app/features/daily_gk/presentation/screens/explore_landing_screen.dart';
+import 'package:tudio_app/features/daily_gk/presentation/screens/daily_gk_screen.dart';
 import 'package:tudio_app/features/home/presentation/screens/home_dashboard_screen.dart';
 import 'package:tudio_app/features/notifications/presentation/screens/notifications_screen.dart';
 import 'package:tudio_app/features/profile/presentation/screens/academic_setup_screen.dart';
@@ -159,7 +160,7 @@ void main() {
 
   group('All 70 registered routes smoke test', () {
     testWidgets(
-      'every registered route resolves and displays its expected placeholder title',
+      'every registered route resolves and displays its expected screen or title',
       (tester) async {
         final container = ProviderContainer(
           overrides: [
@@ -217,80 +218,34 @@ void main() {
             RoutePaths.testAttempt,
             RoutePaths.testResult,
             RoutePaths.explore,
+            RoutePaths.gkDetail,
           };
 
           if (meta.path == RoutePaths.splash) {
-            expect(
-              find.byType(SplashScreen),
-              findsOneWidget,
-              reason: 'Route ${meta.path} should display SplashScreen',
-            );
+            expect(find.byType(SplashScreen), findsOneWidget);
           } else if (meta.path == RoutePaths.login) {
-            expect(
-              find.byType(PhoneLoginScreen),
-              findsOneWidget,
-              reason: 'Route ${meta.path} should display PhoneLoginScreen',
-            );
+            expect(find.byType(PhoneLoginScreen), findsOneWidget);
           } else if (meta.path == RoutePaths.otpVerification) {
-            expect(
-              find.byType(OtpVerificationScreen),
-              findsOneWidget,
-              reason: 'Route ${meta.path} should display OtpVerificationScreen',
-            );
+            expect(find.byType(OtpVerificationScreen), findsOneWidget);
           } else if (meta.path == RoutePaths.onboardingGender) {
-            expect(
-              find.byType(PersonalSetupScreen),
-              findsOneWidget,
-              reason: 'Route ${meta.path} should display PersonalSetupScreen',
-            );
+            expect(find.byType(PersonalSetupScreen), findsOneWidget);
           } else if (meta.path == RoutePaths.home) {
-            expect(
-              find.byType(HomeDashboardScreen),
-              findsOneWidget,
-              reason: 'Route ${meta.path} should display HomeDashboardScreen',
-            );
+            expect(find.byType(HomeDashboardScreen), findsOneWidget);
           } else if (meta.path == RoutePaths.notifications) {
-            expect(
-              find.byType(NotificationsScreen),
-              findsOneWidget,
-              reason: 'Route ${meta.path} should display NotificationsScreen',
-            );
+            expect(find.byType(NotificationsScreen), findsOneWidget);
           } else if (meta.path == RoutePaths.learn) {
-            expect(
-              find.byType(SubjectsScreen),
-              findsOneWidget,
-              reason: 'Route ${meta.path} should display SubjectsScreen',
-            );
+            expect(find.byType(SubjectsScreen), findsOneWidget);
           } else if (meta.path == RoutePaths.teacherVoiceSelection) {
-            expect(
-              find.byType(ChooseVoiceScreen),
-              findsOneWidget,
-              reason: 'Route ${meta.path} should display ChooseVoiceScreen',
-            );
-          } else if (meta.path == RoutePaths.explore) {
-            expect(
-              find.byType(ExploreLandingScreen),
-              findsOneWidget,
-              reason: 'Route ${meta.path} should display ExploreLandingScreen',
-            );
+            expect(find.byType(ChooseVoiceScreen), findsOneWidget);
+          } else if (meta.path == RoutePaths.explore ||
+              meta.path == RoutePaths.gkDetail) {
+            expect(find.byType(DailyGkScreen), findsOneWidget);
           } else if (meta.path == RoutePaths.tests) {
-            expect(
-              find.byType(ReviseScreen),
-              findsOneWidget,
-              reason: 'Route ${meta.path} should display ReviseScreen',
-            );
+            expect(find.byType(ReviseScreen), findsOneWidget);
           } else if (meta.path == RoutePaths.profile) {
-            expect(
-              find.byType(ProfileScreen),
-              findsOneWidget,
-              reason: 'Route ${meta.path} should display ProfileScreen',
-            );
+            expect(find.byType(ProfileScreen), findsOneWidget);
           } else if (meta.path == RoutePaths.onboardingSyllabus) {
-            expect(
-              find.byType(AcademicSetupScreen),
-              findsOneWidget,
-              reason: 'Route ${meta.path} should display AcademicSetupScreen',
-            );
+            expect(find.byType(AcademicSetupScreen), findsOneWidget);
           } else if (implementedRoutes.contains(meta.path)) {
             expect(
               find.text(expectedTitle),
@@ -311,7 +266,7 @@ void main() {
       },
     );
 
-    testWidgets('five-tab bottom navigation switches between shell tabs', (
+    testWidgets('three-tab V2 bottom navigation switches between shell tabs', (
       tester,
     ) async {
       final container = ProviderContainer(
@@ -342,19 +297,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(HomeDashboardScreen), findsOneWidget);
 
-      await tester.tap(find.text('Learn'));
+      await tester.tap(find.byKey(const ValueKey('shell-v2-tab-1')));
       await tester.pumpAndSettle();
       expect(find.byType(SubjectsScreen), findsOneWidget);
 
-      await tester.tap(find.text('Revise'));
-      await tester.pumpAndSettle();
-      expect(find.byType(ReviseScreen), findsOneWidget);
-
-      await tester.tap(find.text('GK'));
-      await tester.pumpAndSettle();
-      expect(find.byType(ExploreLandingScreen), findsOneWidget);
-
-      await tester.tap(find.text('Profile').last);
+      await tester.tap(find.byKey(const ValueKey('shell-v2-tab-2')));
       await tester.pumpAndSettle();
       expect(find.byType(ProfileScreen), findsOneWidget);
     });

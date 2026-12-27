@@ -1,51 +1,14 @@
-import 'dart:math' as math;
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/router/route_names.dart';
-import '../../../../design_system/components/app_age_slider.dart';
-import '../../../../design_system/components/app_choice_group.dart';
-import '../../../../design_system/components/app_context_badge.dart';
-import '../../../../design_system/components/app_dropdown.dart';
-import '../../../../design_system/components/app_form_section_card.dart';
-import '../../../../design_system/components/app_icon_button.dart';
-import '../../../../design_system/components/app_primary_button.dart';
-import '../../../../design_system/components/app_setup_progress.dart';
-import '../../../../design_system/components/app_text_field.dart';
-import '../../../../design_system/tokens/app_colors.dart';
-import '../../../../design_system/tokens/app_spacing.dart';
-import '../../../../design_system/typography/app_typography.dart';
-import '../../../../l10n/app_localizations.dart';
+import '../../../../ui/components/tudio_navigation_bars.dart';
+import '../../../../ui/components/tudio_setup_content_entrance.dart';
 import '../controllers/personal_setup_controller.dart';
 
-// TODO(design-system): confirm 15px field radius in AppRadius
-const BorderRadius _fieldRadius = BorderRadius.all(Radius.circular(15));
-
-// Figma "03 · Personal setup" (154:2614) exact geometry constants.
-const double _topBarLeftCompensated = 18;
-const double _topBarTitleGap = 10;
-const double _progressTopGap = 13;
-const double _progressGap = 13;
-const double _headingTopGap = 22;
-const double _headingSubtitleGap = 5;
-const double _nameFieldMinHeight = 50;
-const double _nameHelperSpacing = 7;
-const double _fieldHorizontalContentPadding = 14;
-const double _fieldOutlineGapPadding = 0;
-const double _districtFieldMinHeight = 52;
-const double _districtChevronSize = 35;
-const double _primaryArrowSize = 22;
-const double _primaryArrowEndPadding = 15;
-const double _bottomInsetExtra = 4;
-const double _badgeHorizontalPadding = 19;
-const double _badgeVerticalPadding = 7;
-const double _agePillMinWidth = 82;
-const int _minAge = 11;
-const int _maxAge = 20;
-
-/// Personal profile setup screen matching Figma "03 · Personal setup" (node 154:2614).
+/// MagicPath `Frame03PersonalSetup` / Stitch `03 · Personal Setup` screen
+/// for the `newDesign` variant.
 class PersonalSetupScreen extends ConsumerStatefulWidget {
   const PersonalSetupScreen({super.key});
 
@@ -55,292 +18,529 @@ class PersonalSetupScreen extends ConsumerStatefulWidget {
 }
 
 class _PersonalSetupScreenState extends ConsumerState<PersonalSetupScreen> {
-  final TextEditingController _nameController = TextEditingController();
-  final FocusNode _nameFocusNode = FocusNode();
+  late final TextEditingController _nameController;
 
   @override
   void initState() {
     super.initState();
-    _nameController.text = ref.read(personalSetupProvider).name;
+    _nameController = TextEditingController(
+      text: ref.read(personalSetupProvider).name,
+    );
   }
 
   @override
   void dispose() {
     _nameController.dispose();
-    _nameFocusNode.dispose();
     super.dispose();
   }
 
   void _onBack() {
     if (context.canPop()) {
       context.pop();
+    } else {
+      context.go(RoutePaths.otpVerification);
     }
   }
 
-  void _onContinue() {
-    context.go(RoutePaths.onboardingSyllabus);
+  Future<void> _pickDistrict(String current) async {
+    final selected = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: const Color(0xFFFFFDF4),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 12),
+            const Text(
+              'Select District (Kerala)',
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 17,
+                fontWeight: FontWeight.w800,
+                color: Color(0xFF101323),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Flexible(
+              child: ListView.builder(
+                shrinkWrap: true,
+                itemCount: keralaDistricts.length,
+                itemBuilder: (_, index) {
+                  final district = keralaDistricts[index];
+                  final isCurrent = district == current;
+                  return ListTile(
+                    title: Text(
+                      district,
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontWeight: isCurrent
+                            ? FontWeight.w700
+                            : FontWeight.w500,
+                        color: isCurrent
+                            ? const Color(0xFF073DD0)
+                            : const Color(0xFF101323),
+                      ),
+                    ),
+                    trailing: isCurrent
+                        ? const Icon(Icons.check, color: Color(0xFF073DD0))
+                        : null,
+                    onTap: () => Navigator.of(ctx).pop(district),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (selected != null && mounted) {
+      ref.read(personalSetupProvider.notifier).setDistrict(selected);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final setupState = ref.watch(personalSetupProvider);
-    final setupNotifier = ref.read(personalSetupProvider.notifier);
-    final l10n = AppLocalizations.of(context);
-    final padding = MediaQuery.paddingOf(context);
-    final bottomPadding = math.max(
-      padding.bottom + _bottomInsetExtra,
-      AppSpacing.s16,
-    );
-    final topBarTop = padding.top > 0
-        ? padding.top + AppSpacing.s8
-        : AppSpacing.s16;
-
-    if (_nameController.text != setupState.name) {
-      _nameController.value = TextEditingValue(
-        text: setupState.name,
-        selection: TextSelection.collapsed(offset: setupState.name.length),
-      );
-    }
+    final controller = ref.read(personalSetupProvider.notifier);
+    final selectedGender = setupState.gender ?? PersonalGender.female;
+    final selectedDistrict = setupState.district ?? 'Ernakulam';
 
     return Scaffold(
-      backgroundColor: AppColors.surfaceCanvas,
+      key: const ValueKey('v2-personal-setup-screen'),
+      backgroundColor: const Color(0xFFFFFDF4),
       body: SafeArea(
-        top: false,
-        bottom: false,
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+              child: Column(
+                children: [
+                  TudioBackTopBar(
+                    title: 'Set up your profile',
+                    trailingBadge: 'STEP 1 / 2',
+                    onBack: _onBack,
+                  ),
+                  const SizedBox(height: 15),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Container(
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF073DD0),
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 7),
+                      Expanded(
+                        child: Container(
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFDEDFD8),
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
             Expanded(
-              child: SingleChildScrollView(
-                keyboardDismissBehavior:
-                    ScrollViewKeyboardDismissBehavior.onDrag,
-                padding: const EdgeInsets.only(bottom: AppSpacing.s16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Padding(
-                      padding: EdgeInsets.only(
-                        left: _topBarLeftCompensated,
-                        right: AppSpacing.screenInset,
-                        top: topBarTop,
+              child: TudioSetupContentEntrance(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(20, 19, 20, 20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Let’s get to know you!',
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 31,
+                          fontWeight: FontWeight.w900,
+                          height: 1.22,
+                          color: Color(0xFF101323),
+                        ),
                       ),
-                      child: Row(
-                        children: [
-                          AppIconButton(
-                            key: const ValueKey('setup-back-button'),
-                            icon: Icons.chevron_left,
-                            semanticLabel: l10n.personalSetupBackSemantics,
-                            onPressed: _onBack,
-                          ),
-                          const SizedBox(width: _topBarTitleGap),
-                          Expanded(
-                            child: Text(
-                              l10n.personalSetupAppBarTitle,
-                              key: const ValueKey('setup-bar-title'),
-                              style: AppTypography.bodyStrong.copyWith(
-                                color: AppColors.textPrimary,
+                      const SizedBox(height: 6),
+                      const Text(
+                        'Add your details to personalize your lessons.',
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                          color: Color(0xFF4D566A),
+                        ),
+                      ),
+                      const SizedBox(height: 28),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Full name',
+                              style: TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF101B35),
                               ),
                             ),
-                          ),
-                          const SizedBox(width: AppSpacing.s8),
-                          AppContextBadge(
-                            key: const ValueKey('setup-step-badge'),
-                            label: l10n.personalSetupStepBadge,
-                            labelStyle: AppTypography.labelDefault,
-                            horizontalPadding: _badgeHorizontalPadding,
-                            verticalPadding: _badgeVerticalPadding,
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: _progressTopGap),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.screenInset,
-                      ),
-                      child: AppSetupProgress(
-                        key: const ValueKey('setup-progress'),
-                        steps: 2,
-                        currentStep: 1,
-                        gap: _progressGap,
-                        inactiveColor: AppColors.borderDefault,
-                        semanticsLabel: l10n.personalSetupProgressSemantics,
-                      ),
-                    ),
-                    const SizedBox(height: _headingTopGap),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.screenInset,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Text(
-                            l10n.personalSetupHeading,
-                            key: const ValueKey('setup-heading'),
-                            style: AppTypography.headingSetup,
-                          ),
-                          const SizedBox(height: _headingSubtitleGap),
-                          Text(
-                            l10n.personalSetupSubtitle,
-                            key: const ValueKey('setup-subtitle'),
-                            style: AppTypography.bodyDefault.copyWith(
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.s20),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.screenInset,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          AppFormSectionCard(
-                            key: const ValueKey('setup-name-card'),
-                            title: l10n.personalSetupNameTitle,
-                            padding: const EdgeInsets.fromLTRB(15, 11, 15, 13),
-                            child: AppTextField(
-                              key: const ValueKey('setup-name-field'),
-                              inputKey: const ValueKey('setup-name-input'),
-                              controller: _nameController,
-                              focusNode: _nameFocusNode,
-                              hintText: l10n.personalSetupNameHint,
-                              helperText: l10n.personalSetupNameHelper,
-                              semanticsLabel: l10n.personalSetupNameSemantics,
-                              textInputAction: TextInputAction.done,
-                              minHeight: _nameFieldMinHeight,
-                              borderRadius: _fieldRadius,
-                              helperSpacing: _nameHelperSpacing,
-                              horizontalContentPadding:
-                                  _fieldHorizontalContentPadding,
-                              outlineGapPadding: _fieldOutlineGapPadding,
-                              hintColor: AppColors.textSecondary,
-                              helperStyle: AppTypography.bodySmall.copyWith(
-                                color: AppColors.textSecondary,
+                            const SizedBox(height: 8),
+                            Container(
+                              height: 50,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
                               ),
-                              onChanged: setupNotifier.setName,
+                              alignment: Alignment.centerLeft,
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF8FAFE),
+                                borderRadius: BorderRadius.circular(15),
+                                border: Border.all(
+                                  color: const Color(0xFF245BF5),
+                                ),
+                              ),
+                              child: TextField(
+                                controller: _nameController,
+                                onChanged: controller.setName,
+                                style: const TextStyle(
+                                  fontFamily: 'Inter',
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w600,
+                                  color: Color(0xFF101323),
+                                ),
+                                decoration: const InputDecoration(
+                                  isCollapsed: true,
+                                  border: InputBorder.none,
+                                  enabledBorder: InputBorder.none,
+                                  focusedBorder: InputBorder.none,
+                                  filled: false,
+                                  hintText: 'Enter your full name',
+                                  hintStyle: TextStyle(
+                                    fontFamily: 'Inter',
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w500,
+                                    color: Color(0xFF4A5A74),
+                                  ),
+                                ),
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: AppSpacing.s12),
-                          AppFormSectionCard(
-                            key: const ValueKey('setup-gender-card'),
-                            title: l10n.personalSetupGenderTitle,
-                            titleSpacing: 7,
-                            padding: const EdgeInsets.fromLTRB(15, 11, 15, 14),
-                            child: AppChoiceGroup<PersonalGender>(
-                              groupSemanticsLabel:
-                                  l10n.personalSetupGenderTitle,
-                              selectedValue: setupState.gender,
-                              onChanged: setupNotifier.setGender,
-                              options: [
-                                AppChoiceOption(
-                                  value: PersonalGender.male,
-                                  label: l10n.personalSetupGenderMale,
-                                  key: const ValueKey('setup-gender-male'),
+                            const SizedBox(height: 7),
+                            const Text(
+                              'Use the name you’d like to see on your profile.',
+                              style: TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 13,
+                                fontWeight: FontWeight.w500,
+                                color: Color(0xFF4A5A74),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 16,
+                        ),
+                        child: Divider(height: 1, color: Color(0xFFDEDFD8)),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Gender',
+                              style: TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF101323),
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            Row(
+                              children: [
+                                for (final entry in const [
+                                  (PersonalGender.male, 'Male'),
+                                  (PersonalGender.female, 'Female'),
+                                  (PersonalGender.other, 'Other'),
+                                ])
+                                  Expanded(
+                                    child: Padding(
+                                      padding: EdgeInsets.only(
+                                        right: entry.$1 == PersonalGender.other
+                                            ? 0
+                                            : 8,
+                                      ),
+                                      child: _GenderChip(
+                                        label: entry.$2,
+                                        isSelected: selectedGender == entry.$1,
+                                        onTap: () =>
+                                            controller.setGender(entry.$1),
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 18,
+                        ),
+                        child: Divider(height: 1, color: Color(0xFFDEDFD8)),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Column(
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                const Text(
+                                  'Age',
+                                  style: TextStyle(
+                                    fontFamily: 'Inter',
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w700,
+                                    color: Color(0xFF101323),
+                                  ),
                                 ),
-                                AppChoiceOption(
-                                  value: PersonalGender.female,
-                                  label: l10n.personalSetupGenderFemale,
-                                  key: const ValueKey('setup-gender-female'),
-                                ),
-                                AppChoiceOption(
-                                  value: PersonalGender.other,
-                                  label: l10n.personalSetupGenderOther,
-                                  key: const ValueKey('setup-gender-other'),
+                                Container(
+                                  width: 82,
+                                  height: 30,
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFEEEFF9),
+                                    borderRadius: BorderRadius.circular(15),
+                                  ),
+                                  child: Text(
+                                    '${setupState.age} years',
+                                    style: const TextStyle(
+                                      fontFamily: 'Inter',
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: Color(0xFF101323),
+                                    ),
+                                  ),
                                 ),
                               ],
                             ),
-                          ),
-                          const SizedBox(height: AppSpacing.s12),
-                          AppFormSectionCard(
-                            key: const ValueKey('setup-age-card'),
-                            title: l10n.personalSetupAgeTitle,
-                            titleSpacing: 9,
-                            padding: const EdgeInsets.fromLTRB(15, 9, 15, 16),
-                            titleTrailing: ConstrainedBox(
-                              constraints: const BoxConstraints(
-                                minWidth: _agePillMinWidth,
-                              ),
-                              child: AppContextBadge(
-                                key: const ValueKey('setup-age-pill'),
-                                label: l10n.personalSetupAgeYears(
-                                  setupState.age,
+                            const SizedBox(height: 10),
+                            SliderTheme(
+                              data: SliderTheme.of(context).copyWith(
+                                trackHeight: 6,
+                                activeTrackColor: const Color(0xFF073DD0),
+                                inactiveTrackColor: const Color(0xFFB2C8F5),
+                                thumbColor: const Color(0xFF073DD0),
+                                overlayColor: const Color(0x22073DD0),
+                                thumbShape: const RoundSliderThumbShape(
+                                  enabledThumbRadius: 9,
                                 ),
-                                labelStyle: AppTypography.labelDefault,
-                                verticalPadding: _badgeVerticalPadding,
+                              ),
+                              child: Slider(
+                                value: setupState.age.toDouble(),
+                                min: 11,
+                                max: 20,
+                                divisions: 9,
+                                onChanged: (v) => controller.setAge(v.round()),
                               ),
                             ),
-                            child: AppAgeSlider(
-                              trackKey: const ValueKey('setup-age-slider'),
-                              value: setupState.age,
-                              min: _minAge,
-                              max: _maxAge,
-                              minLabel: l10n.personalSetupAgeMin,
-                              maxLabel: l10n.personalSetupAgeMax,
-                              semanticsLabel: l10n.personalSetupAgeTitle,
-                              semanticValue: l10n.personalSetupAgeYears(
-                                setupState.age,
-                              ),
-                              onChanged: setupNotifier.setAge,
+                            const Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  '11',
+                                  style: TextStyle(
+                                    fontFamily: 'Inter',
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: Color(0xFF4D566A),
+                                  ),
+                                ),
+                                Text(
+                                  '20',
+                                  style: TextStyle(
+                                    fontFamily: 'Inter',
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: Color(0xFF4D566A),
+                                  ),
+                                ),
+                              ],
                             ),
-                          ),
-                          const SizedBox(height: AppSpacing.s12),
-                          AppFormSectionCard(
-                            key: const ValueKey('setup-district-card'),
-                            title: l10n.personalSetupDistrictTitle,
-                            padding: const EdgeInsets.fromLTRB(15, 11, 15, 19),
-                            child: AppDropdown<String>(
-                              key: const ValueKey('setup-district-dropdown'),
-                              value: setupState.district,
-                              hintText: l10n.personalSetupDistrictHint,
-                              semanticsLabel:
-                                  l10n.personalSetupDistrictSemantics,
-                              minHeight: _districtFieldMinHeight,
-                              borderRadius: _fieldRadius,
-                              chevronSize: _districtChevronSize,
-                              horizontalContentPadding:
-                                  _fieldHorizontalContentPadding,
-                              outlineGapPadding: _fieldOutlineGapPadding,
-                              valueStyle: AppTypography.bodyStrong,
-                              items: keralaDistricts
-                                  .map(
-                                    (d) => AppDropdownItem(
-                                      value: d,
-                                      label: l10n.districtLabel(d),
-                                    ),
-                                  )
-                                  .toList(growable: false),
-                              onChanged: setupNotifier.setDistrict,
-                            ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+                      const Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 16,
+                        ),
+                        child: Divider(height: 1, color: Color(0xFFDEDFD8)),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'District (Kerala)',
+                              style: TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF101B35),
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Material(
+                              color: const Color(0xFFF8FAFE),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(15),
+                                side: const BorderSide(
+                                  color: Color(0xFFDEDFD8),
+                                ),
+                              ),
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(15),
+                                onTap: () => _pickDistrict(selectedDistrict),
+                                child: Container(
+                                  height: 52,
+                                  padding: const EdgeInsets.fromLTRB(
+                                    14,
+                                    0,
+                                    10,
+                                    0,
+                                  ),
+                                  child: Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Text(
+                                        selectedDistrict,
+                                        style: const TextStyle(
+                                          fontFamily: 'Inter',
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w700,
+                                          color: Color(0xFF101323),
+                                        ),
+                                      ),
+                                      Container(
+                                        width: 35,
+                                        height: 35,
+                                        decoration: const BoxDecoration(
+                                          color: Color(0xFFEEEFF9),
+                                          shape: BoxShape.circle,
+                                        ),
+                                        child: const Icon(
+                                          Icons.keyboard_arrow_down,
+                                          size: 20,
+                                          color: Color(0xFF101323),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
             Padding(
-              padding: EdgeInsets.fromLTRB(
-                AppSpacing.screenInset,
-                AppSpacing.s12,
-                AppSpacing.screenInset,
-                bottomPadding,
-              ),
-              child: AppPrimaryButton(
-                key: const ValueKey('setup-continue-button'),
-                label: l10n.personalSetupContinue,
-                labelStyle: AppTypography.bodyStrong,
-                arrowSize: _primaryArrowSize,
-                arrowEndPadding: _primaryArrowEndPadding,
-                onPressed: setupState.isValid ? _onContinue : null,
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+              child: SizedBox(
+                width: double.infinity,
+                height: 54,
+                child: Material(
+                  color: const Color(0xFFCDFA46),
+                  borderRadius: BorderRadius.circular(27),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(27),
+                    onTap: () => context.go(RoutePaths.onboardingSyllabus),
+                    child: const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 20),
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          Text(
+                            'Continue',
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF101323),
+                            ),
+                          ),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: Icon(
+                              Icons.arrow_forward,
+                              size: 20,
+                              color: Color(0xFF101323),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _GenderChip extends StatelessWidget {
+  const _GenderChip({
+    required this.label,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: isSelected ? const Color(0xFF153DCB) : const Color(0xFFEEEFF9),
+      borderRadius: BorderRadius.circular(21),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(21),
+        onTap: onTap,
+        child: SizedBox(
+          height: 42,
+          child: Center(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: isSelected ? Colors.white : const Color(0xFF101323),
+              ),
+            ),
+          ),
         ),
       ),
     );

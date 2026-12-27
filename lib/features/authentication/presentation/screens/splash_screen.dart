@@ -51,7 +51,7 @@ class _SplashScreenState extends State<SplashScreen>
         ResizeImage.resizeIfNeeded(
           _iconCacheWidth,
           null,
-          const AssetImage('assets/images/app_icon.png'),
+          const AssetImage('assets/illustrations/tudio_logo.png'),
         ),
         context,
         onError: (exception, stackTrace) {},
@@ -62,6 +62,11 @@ class _SplashScreenState extends State<SplashScreen>
           null,
           const AssetImage('assets/images/splash_headphones.png'),
         ),
+        context,
+        onError: (exception, stackTrace) {},
+      );
+      precacheImage(
+        const AssetImage('assets/illustrations/tudio_wordmark.png'),
         context,
         onError: (exception, stackTrace) {},
       );
@@ -216,7 +221,7 @@ class _SplashScreenState extends State<SplashScreen>
 
   Widget _buildIcon(AnimationController? controller) {
     final iconImage = Image.asset(
-      'assets/images/app_icon.png',
+      'assets/illustrations/tudio_logo.png',
       key: const ValueKey('splash-icon'),
       width: _iconSize,
       height: _iconSize,
@@ -254,14 +259,19 @@ class _SplashScreenState extends State<SplashScreen>
   }
 
   Widget _buildWordmark(AnimationController? controller, String wordmark) {
-    final wordmarkText = Text(
-      wordmark,
+    final wordmarkImage = Image.asset(
+      'assets/illustrations/tudio_wordmark.png',
       key: const ValueKey('splash-wordmark'),
-      style: AppTypography.brandWordmark.copyWith(color: AppColors.textBrand),
+      height: 40,
+      fit: BoxFit.contain,
+      errorBuilder: (context, error, stackTrace) => Text(
+        wordmark,
+        style: AppTypography.brandWordmark.copyWith(color: AppColors.textBrand),
+      ),
     );
 
     if (controller == null) {
-      return wordmarkText;
+      return wordmarkImage;
     }
 
     return RepaintBoundary(
@@ -280,7 +290,7 @@ class _SplashScreenState extends State<SplashScreen>
             ),
           );
         },
-        child: wordmarkText,
+        child: wordmarkImage,
       ),
     );
   }
