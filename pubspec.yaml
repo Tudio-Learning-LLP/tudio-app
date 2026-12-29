@@ -77,6 +77,7 @@ flutter:
     - assets/images/results/
     - assets/images/subjects/
     - assets/illustrations/
+    - assets/illustrations/home_hero/
     - assets/animations/
   fonts:
     - family: Inter

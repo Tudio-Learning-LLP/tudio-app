@@ -4,9 +4,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/router/route_names.dart';
 import '../../../../design_system/motion/motion.dart';
-import '../../../../ui/components/tudio_home_hero_illustration.dart';
 import '../../../../ui/components/tudio_primary_button.dart';
 import '../controllers/home_controller.dart';
+import '../widgets/animated_home_hero_character.dart';
 
 /// MagicPath `Home.tsx` / Stitch `05 · Home` dashboard for `newDesign`.
 class HomeDashboardScreen extends ConsumerStatefulWidget {
@@ -360,56 +360,54 @@ class _ContinueLearningHero extends StatelessWidget {
                     child: AppShine(
                       borderRadius: 15,
                       child: Material(
-                    color: const Color(0xFFD1FA55),
-                    borderRadius: BorderRadius.circular(15),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(15),
-                      onTap: onResume,
-                      child: Container(
-                        height: 40,
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Container(
-                              width: 19,
-                              height: 19,
-                              decoration: const BoxDecoration(
-                                color: Color(0xFF11162A),
-                                shape: BoxShape.circle,
-                              ),
-                              child: const Icon(
-                                Icons.play_arrow,
-                                size: 13,
-                                color: Color(0xFFD1FA55),
-                              ),
+                        color: const Color(0xFFD1FA55),
+                        borderRadius: BorderRadius.circular(15),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(15),
+                          onTap: onResume,
+                          child: Container(
+                            height: 40,
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  width: 19,
+                                  height: 19,
+                                  decoration: const BoxDecoration(
+                                    color: Color(0xFF11162A),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: const Icon(
+                                    Icons.play_arrow,
+                                    size: 13,
+                                    color: Color(0xFFD1FA55),
+                                  ),
+                                ),
+                                const SizedBox(width: 7),
+                                const Text(
+                                  'Resume lesson',
+                                  style: TextStyle(
+                                    fontFamily: 'Inter',
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w700,
+                                    color: Color(0xFF11162A),
+                                  ),
+                                ),
+                              ],
                             ),
-                            const SizedBox(width: 7),
-                            const Text(
-                              'Resume lesson',
-                              style: TextStyle(
-                                fontFamily: 'Inter',
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
-                                color: Color(0xFF11162A),
-                              ),
-                            ),
-                          ],
+                          ),
                         ),
                       ),
                     ),
                   ),
                 ),
-                ),
-                ),
               ],
             ),
           ),
           const SizedBox(width: 6),
-          const TudioHomeHeroIllustration(
+          const AnimatedHomeHeroCharacter(
             key: ValueKey('v2-home-illustration'),
-            width: 115,
-            height: 135,
           ),
         ],
       ),
