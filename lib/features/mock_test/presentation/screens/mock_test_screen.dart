@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../design_system/motion/motion.dart';
 import '../../../../ui/components/tudio_navigation_bars.dart';
 import '../../../../ui/components/tudio_setup_content_entrance.dart';
 import '../../domain/entities/mock_test.dart';
@@ -112,8 +113,8 @@ class _MockTestScreenState extends State<MockTestScreen> {
                                     ),
                                   ),
                                   const SizedBox(height: 8),
-                                  const Text(
-                                    'Let’s practice!',
+                                  const AppStaggerWords(
+                                    text: 'Let’s practice!',
                                     style: TextStyle(
                                       fontFamily: 'Inter',
                                       fontSize: 32,
@@ -164,8 +165,9 @@ class _MockTestScreenState extends State<MockTestScreen> {
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Text(
-                                  'QUESTION ${_controller.currentNumber} OF ${_controller.totalQuestions}',
+                                AppTextRoll(
+                                  text:
+                                      'QUESTION ${_controller.currentNumber} OF ${_controller.totalQuestions}',
                                   style: const TextStyle(
                                     fontFamily: 'Inter',
                                     fontSize: 11,
@@ -192,19 +194,17 @@ class _MockTestScreenState extends State<MockTestScreen> {
                                   final filled =
                                       i <= _controller.state.currentIndex;
                                   return Expanded(
-                                    child: Container(
-                                      height: 4,
-                                      margin: EdgeInsets.only(
+                                    child: Padding(
+                                      padding: EdgeInsets.only(
                                         right:
                                             i == _controller.totalQuestions - 1
                                             ? 0
                                             : 5,
                                       ),
-                                      decoration: BoxDecoration(
-                                        color: filled
-                                            ? const Color(0xFF073DD0)
-                                            : const Color(0xFFDEDFD8),
-                                        borderRadius: BorderRadius.circular(2),
+                                      child: AppLiquidFill(
+                                        progress: filled ? 1.0 : 0.0,
+                                        fillColor: const Color(0xFF073DD0),
+                                        trackColor: const Color(0xFFDEDFD8),
                                       ),
                                     ),
                                   );

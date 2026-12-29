@@ -2,6 +2,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../design_system/motion/motion.dart';
 import '../../../../ui/components/tudio_navigation_bars.dart';
 import '../../../../ui/components/tudio_setup_content_entrance.dart';
 import '../../domain/entities/chapter_audio.dart';
@@ -196,12 +197,17 @@ class _AudioPlayerChapterScreenState extends State<AudioPlayerChapterScreen> {
                                 fit: BoxFit.cover,
                               ),
                             ),
-                            Image.asset(
-                              'assets/illustrations/audio_player_hero.png',
-                              key: const ValueKey('v2-audio-hero-illustration'),
-                              width: 224,
-                              height: 224,
-                              fit: BoxFit.contain,
+                            AppReveal(
+                              riseOffset: 10,
+                              child: Image.asset(
+                                'assets/illustrations/audio_player_hero.png',
+                                key: const ValueKey(
+                                  'v2-audio-hero-illustration',
+                                ),
+                                width: 224,
+                                height: 224,
+                                fit: BoxFit.contain,
+                              ),
                             ),
                           ],
                         ),
@@ -338,12 +344,15 @@ class _AudioPlayerChapterScreenState extends State<AudioPlayerChapterScreen> {
                               child: SizedBox(
                                 width: 62,
                                 height: 62,
-                                child: Icon(
-                                  playback.isPlaying
-                                      ? Icons.pause_rounded
-                                      : Icons.play_arrow_rounded,
-                                  size: 32,
-                                  color: Colors.white,
+                                child: AppPop(
+                                  trigger: playback.isPlaying,
+                                  child: Icon(
+                                    playback.isPlaying
+                                        ? Icons.pause_rounded
+                                        : Icons.play_arrow_rounded,
+                                    size: 32,
+                                    color: Colors.white,
+                                  ),
                                 ),
                               ),
                             ),
@@ -436,38 +445,43 @@ class _AudioPlayerChapterScreenState extends State<AudioPlayerChapterScreen> {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 6, 20, 16),
-              child: SizedBox(
-                width: double.infinity,
-                height: 54,
-                child: Material(
-                  color: const Color(0xFFCDFA46),
-                  borderRadius: BorderRadius.circular(27),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(27),
-                    onTap: widget.onMockTestTap,
-                    child: const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 20),
-                      child: Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          Text(
-                            'Mock Test',
-                            style: TextStyle(
-                              fontFamily: 'Inter',
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                              color: Color(0xFF101323),
-                            ),
+              child: AppMagnetic(
+                maxDriftPx: 4.0,
+                child: AppShine(
+                  child: SizedBox(
+                    width: double.infinity,
+                    height: 54,
+                    child: Material(
+                      color: const Color(0xFFCDFA46),
+                      borderRadius: BorderRadius.circular(27),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(27),
+                        onTap: widget.onMockTestTap,
+                        child: const Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 20),
+                          child: Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              Text(
+                                'Mock Test',
+                                style: TextStyle(
+                                  fontFamily: 'Inter',
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF101323),
+                                ),
+                              ),
+                              Align(
+                                alignment: Alignment.centerRight,
+                                child: Icon(
+                                  Icons.arrow_forward,
+                                  size: 20,
+                                  color: Color(0xFF101323),
+                                ),
+                              ),
+                            ],
                           ),
-                          Align(
-                            alignment: Alignment.centerRight,
-                            child: Icon(
-                              Icons.arrow_forward,
-                              size: 20,
-                              color: Color(0xFF101323),
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
                     ),
                   ),

@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../design_system/components/placeholder_screen.dart';
+import '../../design_system/motion/motion.dart';
 import '../../features/assessments/presentation/screens/test_attempt_screen.dart';
 import '../../features/assessments/presentation/screens/test_result_screen.dart';
 import '../../features/audio_lessons/presentation/screens/audio_player_screen.dart';
@@ -17,6 +18,7 @@ import '../../features/curriculum/presentation/screens/chapter_list_screen.dart'
 import '../../features/curriculum/presentation/screens/subject_list_screen.dart';
 import '../../features/daily_gk/presentation/screens/daily_gk_screen.dart';
 import '../../features/downloads/presentation/screens/downloads_screen.dart';
+import '../../features/home/presentation/screens/global_search_screen.dart';
 import '../../features/home/presentation/screens/home_dashboard_screen.dart';
 import '../../features/mock_test/data/mock_test_catalog.dart';
 import '../../features/mock_test/domain/entities/mock_test.dart';
@@ -79,6 +81,9 @@ Widget _buildGuardedPlaceholder(
       return const AccountDeletionScreen();
     case RoutePaths.home:
       return const HomeDashboardScreen();
+    case RoutePaths.globalSearch:
+    case RoutePaths.searchResults:
+      return const GlobalSearchScreen();
     case RoutePaths.notifications:
       return const NotificationsScreen();
     case RoutePaths.learn:
@@ -112,28 +117,7 @@ Widget _buildGuardedPlaceholder(
 }
 
 Page<void> _smoothSlidePage(LocalKey key, Widget child) {
-  return CustomTransitionPage<void>(
-    key: key,
-    reverseTransitionDuration: const Duration(milliseconds: 260),
-    child: child,
-    transitionsBuilder: (context, animation, secondaryAnimation, child) {
-      final curved = CurvedAnimation(
-        parent: animation,
-        curve: Curves.easeOutCubic,
-        reverseCurve: Curves.easeInCubic,
-      );
-      return FadeTransition(
-        opacity: curved,
-        child: SlideTransition(
-          position: Tween<Offset>(
-            begin: const Offset(0.14, 0),
-            end: Offset.zero,
-          ).animate(curved),
-          child: child,
-        ),
-      );
-    },
-  );
+  return AppPageTransitions.pushed(key: key, child: child);
 }
 
 GoRoute _routeFromMetadata(RouteMetadata meta, Ref ref) {
@@ -164,6 +148,20 @@ GoRoute _routeFromMetadata(RouteMetadata meta, Ref ref) {
       name: meta.name,
       path: meta.path,
       builder: (context, state) => buildChild(context),
+    );
+  }
+
+  if (meta.path == RoutePaths.globalSearch ||
+      meta.path == RoutePaths.searchResults) {
+    return GoRoute(
+      name: meta.name,
+      path: meta.path,
+      pageBuilder: (context, state) => _smoothSlidePage(
+        state.pageKey,
+        GlobalSearchScreen(
+          initialQuery: state.uri.queryParameters['q'] ?? '',
+        ),
+      ),
     );
   }
 

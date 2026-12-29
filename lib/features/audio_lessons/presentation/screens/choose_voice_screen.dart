@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../design_system/motion/motion.dart';
 import '../../../../ui/components/tudio_navigation_bars.dart';
 import '../../../../ui/components/tudio_setup_content_entrance.dart';
 import '../../../curriculum/domain/entities/catalog_entities.dart';
@@ -123,20 +124,23 @@ class ChooseVoiceScreen extends ConsumerWidget {
                         ),
                       ),
                       const SizedBox(height: 6),
-                      Container(
-                        width: 68,
-                        height: 68,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFCDFA46),
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: Image.asset(
-                          'assets/illustrations/voice_headphones.png',
-                          key: const ValueKey('v2-voice-hero-icon'),
-                          width: 42,
-                          height: 42,
-                          fit: BoxFit.contain,
+                      AppReveal(
+                        riseOffset: 8,
+                        child: Container(
+                          width: 68,
+                          height: 68,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFCDFA46),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Image.asset(
+                            'assets/illustrations/voice_headphones.png',
+                            key: const ValueKey('v2-voice-hero-icon'),
+                            width: 42,
+                            height: 42,
+                            fit: BoxFit.contain,
+                          ),
                         ),
                       ),
                       const SizedBox(height: 5),

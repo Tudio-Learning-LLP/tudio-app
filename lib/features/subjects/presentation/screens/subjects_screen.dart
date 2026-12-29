@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../design_system/motion/motion.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../data/subject_catalog.dart';
 import '../models/subject_item.dart';
@@ -175,7 +176,9 @@ class _SubjectsScreenState extends State<SubjectsScreen> {
               ),
             ),
             const SizedBox(height: 16),
-            ...filtered.map((subject) {
+            ...filtered.asMap().entries.map((entry) {
+              final index = entry.key;
+              final subject = entry.value;
               final style =
                   _kSubjectStyles[subject.id] ??
                   const _SubjectCardStyle(
@@ -190,117 +193,127 @@ class _SubjectsScreenState extends State<SubjectsScreen> {
                   ? style.subtitleFallback
                   : subject.localizedSubtitle(l10n);
 
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 6),
-                child: Material(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(18),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(18),
-                    onTap: () => context.push('/subjects/$slug'),
-                    child: Container(
-                      constraints: const BoxConstraints(minHeight: 80),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 10,
-                      ),
-                      decoration: BoxDecoration(
+              return AppReveal(
+                index: index,
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: AppPressable(
+                    child: Material(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(18),
+                      child: InkWell(
                         borderRadius: BorderRadius.circular(18),
-                        border: Border.all(color: const Color(0xFFE7E5DB)),
-                      ),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 50,
-                            height: 50,
-                            decoration: BoxDecoration(
-                              color: style.iconBg,
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            child: Icon(
-                              style.icon,
-                              size: 26,
-                              color: style.iconColor,
-                            ),
+                        onTap: () => context.push('/subjects/$slug'),
+                        child: Container(
+                          constraints: const BoxConstraints(minHeight: 80),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 10,
                           ),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  subject.localizedTitle(l10n),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontFamily: subject.isMalayalamScript
-                                        ? 'NotoSansMalayalam'
-                                        : 'Inter',
-                                    fontSize: 15,
-                                    fontWeight: subject.isMalayalamScript
-                                        ? FontWeight.w500
-                                        : FontWeight.w700,
-                                    color: const Color(0xFF101323),
-                                  ),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(color: const Color(0xFFE7E5DB)),
+                          ),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 50,
+                                height: 50,
+                                decoration: BoxDecoration(
+                                  color: style.iconBg,
+                                  borderRadius: BorderRadius.circular(14),
                                 ),
-                                const SizedBox(height: 3),
-                                Text(
-                                  subtitle,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
+                                child: Icon(
+                                  style.icon,
+                                  size: 26,
+                                  color: style.iconColor,
+                                ),
+                              ),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      subject.localizedTitle(l10n),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontFamily: subject.isMalayalamScript
+                                            ? 'NotoSansMalayalam'
+                                            : 'Inter',
+                                        fontSize: 15,
+                                        fontWeight: subject.isMalayalamScript
+                                            ? FontWeight.w500
+                                            : FontWeight.w700,
+                                        color: const Color(0xFF101323),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      subtitle,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontFamily: 'Inter',
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w600,
+                                        color: Color(0xFF4D566A),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    ClipRRect(
+                                      borderRadius: BorderRadius.circular(3),
+                                      child: SizedBox(
+                                        height: 5,
+                                        width: double.infinity,
+                                        child: ColoredBox(
+                                          color: const Color(0xFFE7EAF4),
+                                          child: AppProgressFill(
+                                            progress: (subject.percent / 100)
+                                                .clamp(0.0, 1.0),
+                                            child: const SizedBox.expand(
+                                              child: ColoredBox(
+                                                color: Color(0xFF153DCB),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Container(
+                                width: 62,
+                                height: 34,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color: style.pillBg,
+                                  borderRadius: BorderRadius.circular(17),
+                                ),
+                                child: AppNumberFlip(
+                                  value: subject.percent,
+                                  suffix: '%',
                                   style: const TextStyle(
                                     fontFamily: 'Inter',
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w600,
-                                    color: Color(0xFF4D566A),
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: Color(0xFF101323),
                                   ),
                                 ),
-                                const SizedBox(height: 8),
-                                ClipRRect(
-                                  borderRadius: BorderRadius.circular(3),
-                                  child: LinearProgressIndicator(
-                                    value: (subject.percent / 100).clamp(
-                                      0.0,
-                                      1.0,
-                                    ),
-                                    minHeight: 5,
-                                    backgroundColor: const Color(0xFFE7EAF4),
-                                    valueColor:
-                                        const AlwaysStoppedAnimation<Color>(
-                                          Color(0xFF153DCB),
-                                        ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Container(
-                            width: 62,
-                            height: 34,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: style.pillBg,
-                              borderRadius: BorderRadius.circular(17),
-                            ),
-                            child: Text(
-                              '${subject.percent}%',
-                              style: const TextStyle(
-                                fontFamily: 'Inter',
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
+                              ),
+                              const SizedBox(width: 8),
+                              const Icon(
+                                Icons.chevron_right_rounded,
+                                size: 22,
                                 color: Color(0xFF101323),
                               ),
-                            ),
+                            ],
                           ),
-                          const SizedBox(width: 8),
-                          const Icon(
-                            Icons.chevron_right_rounded,
-                            size: 22,
-                            color: Color(0xFF101323),
-                          ),
-                        ],
+                        ),
                       ),
                     ),
                   ),

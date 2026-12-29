@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../design_system/motion/motion.dart';
 import '../../../../design_system/tokens/app_colors.dart';
 import '../../../../design_system/tokens/color_palette.dart';
 import '../../../../design_system/typography/app_typography.dart';
@@ -57,14 +58,18 @@ class SubjectSegmentedTabs extends StatelessWidget {
         borderRadius: _trackRadius,
         border: Border.all(color: ColorPalette.subjectTabBorder),
       ),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final pillWidth = (constraints.maxWidth - _pillInnerGap) / 2;
-          final animDuration = MediaQuery.disableAnimationsOf(context)
-              ? Duration.zero
-              : const Duration(milliseconds: 200);
-          return Stack(
-            children: [
+      child: AppSwipeableSelection(
+        slotCount: 2,
+        selectedIndex: selectedIndex,
+        onSelected: onChanged,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final pillWidth = (constraints.maxWidth - _pillInnerGap) / 2;
+            final animDuration = MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 200);
+            return Stack(
+              children: [
               AnimatedPositioned(
                 duration: animDuration,
                 curve: Curves.easeOutCubic,
@@ -178,9 +183,10 @@ class SubjectSegmentedTabs extends StatelessWidget {
                   ),
                 ],
               ),
-            ],
-          );
-        },
+              ],
+            );
+          },
+        ),
       ),
     );
   }

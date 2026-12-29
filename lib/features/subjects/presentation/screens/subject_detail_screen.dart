@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../design_system/motion/motion.dart';
 import '../../../../ui/components/tudio_navigation_bars.dart';
 import '../../../../ui/components/tudio_setup_content_entrance.dart';
 import '../../data/subject_catalog.dart';
@@ -189,8 +190,9 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen> {
                                     color: Color(0xFF101323),
                                   ),
                                 ),
-                                Text(
-                                  '${subject.percent}%',
+                                AppNumberFlip(
+                                  value: subject.percent,
+                                  suffix: '%',
                                   style: const TextStyle(
                                     fontFamily: 'Inter',
                                     fontSize: 13,
@@ -202,12 +204,19 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen> {
                             ),
                             ClipRRect(
                               borderRadius: BorderRadius.circular(2.5),
-                              child: LinearProgressIndicator(
-                                value: progress,
-                                minHeight: 5,
-                                backgroundColor: const Color(0xFFBBCFF6),
-                                valueColor: const AlwaysStoppedAnimation<Color>(
-                                  Color(0xFF073DD0),
+                              child: SizedBox(
+                                height: 5,
+                                width: double.infinity,
+                                child: ColoredBox(
+                                  color: const Color(0xFFBBCFF6),
+                                  child: AppProgressFill(
+                                    progress: progress,
+                                    child: const SizedBox.expand(
+                                      child: ColoredBox(
+                                        color: Color(0xFF073DD0),
+                                      ),
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
