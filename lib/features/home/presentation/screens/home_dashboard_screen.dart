@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/router/route_names.dart';
+import '../../../../design_system/motion/motion.dart';
 import '../../../../ui/components/tudio_home_hero_illustration.dart';
 import '../../../../ui/components/tudio_primary_button.dart';
 import '../controllers/home_controller.dart';
@@ -26,20 +27,25 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
   }
 
   void _onSearch(String query) {
-    if (query.trim().isEmpty) {
-      context.go(RoutePaths.globalSearch);
+    final trimmed = query.trim();
+    if (trimmed.isEmpty) {
+      context.push(RoutePaths.globalSearch);
     } else {
-      context.go(RoutePaths.searchResults);
+      context.push(
+        '${RoutePaths.searchResults}?q=${Uri.encodeQueryComponent(trimmed)}',
+      );
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final summaryAsync = ref.watch(homeControllerProvider);
+    final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
 
     return Scaffold(
       key: const ValueKey('v2-home-screen'),
       backgroundColor: const Color(0xFFFAF9F4),
+      resizeToAvoidBottomInset: false,
       body: SafeArea(
         child: AnimatedSwitcher(
           duration: const Duration(milliseconds: 240),
@@ -59,10 +65,11 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
             ),
             data: (summary) => ListView(
               key: const ValueKey('v2-home-data'),
-              padding: const EdgeInsets.fromLTRB(22, 8, 22, 108),
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              padding: EdgeInsets.fromLTRB(22, 8, 22, 108 + keyboardInset),
               children: [
-                const Text(
-                  'Study dashboard',
+                const AppStaggerWords(
+                  text: 'Study dashboard',
                   style: TextStyle(
                     fontFamily: 'Inter',
                     fontSize: 34,
@@ -73,25 +80,36 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
                   ),
                 ),
                 const SizedBox(height: 4),
-                const Text(
-                  'Pick up a lesson or explore a subject.',
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                    height: 1.3,
-                    color: Color(0xFF4D566A),
+                const AppReveal(
+                  index: 1,
+                  child: Text(
+                    'Pick up a lesson or explore a subject.',
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                      height: 1.3,
+                      color: Color(0xFF4D566A),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 16),
-                _SearchBox(
-                  controller: _searchController,
-                  onSubmitted: _onSearch,
+                AppReveal(
+                  index: 2,
+                  child: _SearchBox(
+                    controller: _searchController,
+                    onSubmitted: _onSearch,
+                  ),
                 ),
                 const SizedBox(height: 16),
-                _ContinueLearningHero(
-                  onResume: () =>
-                      context.push('/subjects/physics/chapters/2/play'),
+                AppReveal(
+                  index: 3,
+                  child: AppPressable(
+                    child: _ContinueLearningHero(
+                      onResume: () =>
+                          context.push('/subjects/physics/chapters/2/play'),
+                    ),
+                  ),
                 ),
                 const SizedBox(height: 22),
                 Row(
@@ -142,24 +160,34 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
                 Row(
                   children: [
                     Expanded(
-                      child: _SubjectGridCard(
-                        title: 'Mathematics',
-                        subtitle: 'Algebra & Geometry',
-                        icon: Icons.calculate_outlined,
-                        badgeColor: const Color(0xFFE8EEFF),
-                        iconColor: const Color(0xFF203DB7),
-                        onTap: () => context.push('/subjects/mathematics'),
+                      child: AppTilt(
+                        maxDegrees: 3.0,
+                        child: AppPressable(
+                          child: _SubjectGridCard(
+                            title: 'Mathematics',
+                            subtitle: 'Algebra & Geometry',
+                            icon: Icons.calculate_outlined,
+                            badgeColor: const Color(0xFFE8EEFF),
+                            iconColor: const Color(0xFF203DB7),
+                            onTap: () => context.push('/subjects/mathematics'),
+                          ),
+                        ),
                       ),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
-                      child: _SubjectGridCard(
-                        title: 'Physics',
-                        subtitle: 'Waves & Optics',
-                        icon: Icons.science_outlined,
-                        badgeColor: const Color(0xFFF0EBFF),
-                        iconColor: const Color(0xFF543A9C),
-                        onTap: () => context.push('/subjects/physics'),
+                      child: AppTilt(
+                        maxDegrees: 3.0,
+                        child: AppPressable(
+                          child: _SubjectGridCard(
+                            title: 'Physics',
+                            subtitle: 'Waves & Optics',
+                            icon: Icons.science_outlined,
+                            badgeColor: const Color(0xFFF0EBFF),
+                            iconColor: const Color(0xFF543A9C),
+                            onTap: () => context.push('/subjects/physics'),
+                          ),
+                        ),
                       ),
                     ),
                   ],
@@ -168,30 +196,47 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
                 Row(
                   children: [
                     Expanded(
-                      child: _SubjectGridCard(
-                        title: 'Chemistry',
-                        subtitle: 'Periodic Table & Mole',
-                        icon: Icons.biotech_outlined,
-                        badgeColor: const Color(0xFFFFF0D9),
-                        iconColor: const Color(0xFF814815),
-                        onTap: () => context.push('/subjects/chemistry'),
+                      child: AppTilt(
+                        maxDegrees: 3.0,
+                        child: AppPressable(
+                          child: _SubjectGridCard(
+                            title: 'Chemistry',
+                            subtitle: 'Periodic Table & Mole',
+                            icon: Icons.biotech_outlined,
+                            badgeColor: const Color(0xFFFFF0D9),
+                            iconColor: const Color(0xFF814815),
+                            onTap: () => context.push('/subjects/chemistry'),
+                          ),
+                        ),
                       ),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
-                      child: _SubjectGridCard(
-                        title: 'Biology',
-                        subtitle: 'Genetics & Cells',
-                        icon: Icons.eco_outlined,
-                        badgeColor: const Color(0xFFE2F3E9),
-                        iconColor: const Color(0xFF186148),
-                        onTap: () => context.push('/subjects/biology'),
+                      child: AppTilt(
+                        maxDegrees: 3.0,
+                        child: AppPressable(
+                          child: _SubjectGridCard(
+                            title: 'Biology',
+                            subtitle: 'Genetics & Cells',
+                            icon: Icons.eco_outlined,
+                            badgeColor: const Color(0xFFE2F3E9),
+                            iconColor: const Color(0xFF186148),
+                            onTap: () => context.push('/subjects/biology'),
+                          ),
+                        ),
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 16),
-                _DailyGkBanner(onTap: () => context.push(RoutePaths.gkDetail)),
+                AppReveal(
+                  index: 6,
+                  child: AppPressable(
+                    child: _DailyGkBanner(
+                      onTap: () => context.push(RoutePaths.gkDetail),
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
@@ -307,45 +352,55 @@ class _ContinueLearningHero extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 14),
-                Material(
-                  color: const Color(0xFFD1FA55),
-                  borderRadius: BorderRadius.circular(15),
-                  child: InkWell(
+                AppMagnetic(
+                  maxDriftPx: 4.0,
+                  child: AppRipplePulse(
+                    color: const Color(0xFF11162A),
+                    maxOpacity: 0.18,
+                    child: AppShine(
+                      borderRadius: 15,
+                      child: Material(
+                    color: const Color(0xFFD1FA55),
                     borderRadius: BorderRadius.circular(15),
-                    onTap: onResume,
-                    child: Container(
-                      height: 40,
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            width: 19,
-                            height: 19,
-                            decoration: const BoxDecoration(
-                              color: Color(0xFF11162A),
-                              shape: BoxShape.circle,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(15),
+                      onTap: onResume,
+                      child: Container(
+                        height: 40,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 19,
+                              height: 19,
+                              decoration: const BoxDecoration(
+                                color: Color(0xFF11162A),
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(
+                                Icons.play_arrow,
+                                size: 13,
+                                color: Color(0xFFD1FA55),
+                              ),
                             ),
-                            child: const Icon(
-                              Icons.play_arrow,
-                              size: 13,
-                              color: Color(0xFFD1FA55),
+                            const SizedBox(width: 7),
+                            const Text(
+                              'Resume lesson',
+                              style: TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF11162A),
+                              ),
                             ),
-                          ),
-                          const SizedBox(width: 7),
-                          const Text(
-                            'Resume lesson',
-                            style: TextStyle(
-                              fontFamily: 'Inter',
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                              color: Color(0xFF11162A),
-                            ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
+                ),
+                ),
                 ),
               ],
             ),

@@ -24,6 +24,9 @@ class AppShell extends StatelessWidget {
     return Scaffold(
       key: const ValueKey('shell-v2'),
       backgroundColor: TudioColors.surface,
+      // Prevent nested shell Scaffold from double-resizing or lifting the
+      // bottom nav dock above the keyboard when a search field is focused.
+      resizeToAvoidBottomInset: false,
       body: SafeArea(
         bottom: false,
         child: Column(
