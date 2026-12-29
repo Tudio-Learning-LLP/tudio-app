@@ -3,10 +3,10 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/router/route_names.dart';
+import '../../../../ui/components/animated_verify_illustration_b.dart';
 import '../../../../ui/components/tudio_navigation_bars.dart';
 import '../../../../ui/components/tudio_otp_digit_boxes.dart';
 import '../../../../ui/components/tudio_setup_content_entrance.dart';
-import '../../../../ui/components/tudio_verify_illustration.dart';
 import '../../../../ui/tokens/tudio_colors.dart';
 import '../../../../ui/typography/tudio_typography.dart';
 import '../../domain/entities/auth_entities.dart';
@@ -82,9 +82,13 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
                   padding: const EdgeInsets.fromLTRB(26, 8, 26, 12),
                   child: Column(
                     children: [
-                      const TudioVerifyIllustration(
-                        key: ValueKey('v2-otp-illustration'),
-                        height: 225,
+                      ValueListenableBuilder<TextEditingValue>(
+                        valueListenable: _otpController,
+                        builder: (context, value, _) =>
+                            AnimatedVerifyIllustrationB(
+                              key: const ValueKey('v2-otp-illustration'),
+                              celebrate: value.text.length == 6,
+                            ),
                       ),
                       const SizedBox(height: 6),
                       const Text(
