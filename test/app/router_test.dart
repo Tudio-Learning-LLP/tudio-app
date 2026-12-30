@@ -14,6 +14,7 @@ import 'package:tudio_app/features/authentication/presentation/screens/otp_verif
 import 'package:tudio_app/features/authentication/presentation/screens/phone_login_screen.dart';
 import 'package:tudio_app/features/authentication/presentation/screens/splash_screen.dart';
 import 'package:tudio_app/features/daily_gk/presentation/screens/daily_gk_screen.dart';
+import 'package:tudio_app/features/home/presentation/screens/global_search_screen.dart';
 import 'package:tudio_app/features/home/presentation/screens/home_dashboard_screen.dart';
 import 'package:tudio_app/features/notifications/presentation/screens/notifications_screen.dart';
 import 'package:tudio_app/features/profile/presentation/screens/academic_setup_screen.dart';
@@ -42,6 +43,17 @@ AppConfig _febConfig() => AppConfig(
 );
 
 void main() {
+  setUp(() {
+    final binding = TestWidgetsFlutterBinding.ensureInitialized();
+    binding.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+  });
+
+  tearDown(() {
+    final binding = TestWidgetsFlutterBinding.ensureInitialized();
+    binding.platformDispatcher.clearAccessibilityFeaturesTestValue();
+  });
+
   group('Route guards', () {
     testWidgets('redirects unauthenticated user from /home to /login', (
       tester,
@@ -231,6 +243,9 @@ void main() {
             expect(find.byType(PersonalSetupScreen), findsOneWidget);
           } else if (meta.path == RoutePaths.home) {
             expect(find.byType(HomeDashboardScreen), findsOneWidget);
+          } else if (meta.path == RoutePaths.globalSearch ||
+              meta.path == RoutePaths.searchResults) {
+            expect(find.byType(GlobalSearchScreen), findsOneWidget);
           } else if (meta.path == RoutePaths.notifications) {
             expect(find.byType(NotificationsScreen), findsOneWidget);
           } else if (meta.path == RoutePaths.learn) {

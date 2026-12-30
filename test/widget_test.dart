@@ -8,6 +8,12 @@ void main() {
   testWidgets(
     'TudioApp boots to SplashScreen and advances to PhoneLoginScreen',
     (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+
       await tester.pumpWidget(const ProviderScope(child: TudioApp()));
       await tester.pump();
       await tester.pump();

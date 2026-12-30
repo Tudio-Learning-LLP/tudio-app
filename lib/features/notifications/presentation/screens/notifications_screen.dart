@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/router/route_names.dart';
+import '../../../../design_system/motion/motion.dart';
 import '../../../../ui/components/tudio_navigation_bars.dart';
 import '../../../../ui/components/tudio_setup_content_entrance.dart';
 import '../controllers/notifications_controller.dart';
@@ -82,25 +83,27 @@ class NotificationsScreen extends ConsumerWidget {
                             color: Color(0xFF101B35),
                           ),
                         ),
-                        Material(
-                          color: const Color(0xFFEAF1FF),
-                          borderRadius: BorderRadius.circular(18),
-                          child: InkWell(
+                        AppPressable(
+                          child: Material(
+                            color: const Color(0xFFEAF1FF),
                             borderRadius: BorderRadius.circular(18),
-                            onTap: notifier.markAllAsRead,
-                            child: Container(
-                              height: 36,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 20,
-                              ),
-                              alignment: Alignment.center,
-                              child: const Text(
-                                'Mark all as read',
-                                style: TextStyle(
-                                  fontFamily: 'Inter',
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  color: Color(0xFF102450),
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(18),
+                              onTap: notifier.markAllAsRead,
+                              child: Container(
+                                height: 36,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 20,
+                                ),
+                                alignment: Alignment.center,
+                                child: const Text(
+                                  'Mark all as read',
+                                  style: TextStyle(
+                                    fontFamily: 'Inter',
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: Color(0xFF102450),
+                                  ),
                                 ),
                               ),
                             ),
@@ -109,12 +112,17 @@ class NotificationsScreen extends ConsumerWidget {
                       ],
                     ),
                     const SizedBox(height: 10),
-                    ...todayItems.map(
-                      (item) => Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: _NotificationV2Card(
-                          item: item,
-                          onTap: () => notifier.markAsRead(item.id),
+                    ...todayItems.asMap().entries.map(
+                      (entry) => AppReveal(
+                        index: entry.key,
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: AppPressable(
+                            child: _NotificationV2Card(
+                              item: entry.value,
+                              onTap: () => notifier.markAsRead(entry.value.id),
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -129,12 +137,17 @@ class NotificationsScreen extends ConsumerWidget {
                       ),
                     ),
                     const SizedBox(height: 10),
-                    ...earlierItems.map(
-                      (item) => Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: _NotificationV2Card(
-                          item: item,
-                          onTap: () => notifier.markAsRead(item.id),
+                    ...earlierItems.asMap().entries.map(
+                      (entry) => AppReveal(
+                        index: todayItems.length + entry.key,
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: AppPressable(
+                            child: _NotificationV2Card(
+                              item: entry.value,
+                              onTap: () => notifier.markAsRead(entry.value.id),
+                            ),
+                          ),
                         ),
                       ),
                     ),

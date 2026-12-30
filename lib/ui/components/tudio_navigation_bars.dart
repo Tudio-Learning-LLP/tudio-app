@@ -1,5 +1,7 @@
+import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:material_ui/material_ui.dart';
 
+import '../../design_system/motion/motion.dart';
 import '../tokens/tudio_colors.dart';
 import '../tokens/tudio_spacing.dart';
 import '../typography/tudio_typography.dart';
@@ -344,6 +346,10 @@ class TudioBottomNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final activeSlotIndex = items.indexWhere(
+      (item) => item.branchIndex == selectedBranchIndex,
+    );
+
     return Container(
       key: const ValueKey('shell-v2-nav-bar'),
       padding: const EdgeInsets.all(6),
@@ -359,57 +365,91 @@ class TudioBottomNavBar extends StatelessWidget {
           ),
         ],
       ),
-      child: Row(
-        children: items
-            .map((item) {
-              final selected = item.branchIndex == selectedBranchIndex;
-              return Expanded(
-                child: InkWell(
-                  key: ValueKey('shell-v2-tab-${item.branchIndex}'),
-                  onTap: () => onSelected(item.branchIndex),
-                  borderRadius: TudioRadius.fullAll,
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 220),
-                    curve: Curves.easeOutCubic,
-                    height: 48,
-                    decoration: BoxDecoration(
-                      color: selected
-                          ? TudioColors.primary
-                          : Colors.transparent,
-                      borderRadius: TudioRadius.fullAll,
-                    ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          item.icon,
-                          size: 19,
-                          color: selected
-                              ? TudioColors.onPrimary
-                              : TudioColors.onSurfaceMuted,
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          item.label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TudioTypography.labelSm().copyWith(
-                            fontSize: 10,
-                            fontWeight: selected
-                                ? FontWeight.w700
-                                : FontWeight.w600,
-                            color: selected
-                                ? TudioColors.onPrimary
-                                : TudioColors.onSurfaceMuted,
-                          ),
-                        ),
-                      ],
-                    ),
+      child: SizedBox(
+        height: 48,
+        child: AppSwipeableSelection(
+          slotCount: items.length,
+          selectedIndex: activeSlotIndex < 0 ? 0 : activeSlotIndex,
+          onSelected: (slot) {
+            if (slot >= 0 && slot < items.length) {
+              onSelected(items[slot].branchIndex);
+            }
+          },
+          child: Stack(
+            children: [
+              if (activeSlotIndex >= 0 && items.length >= 2)
+                Positioned.fill(
+                  child: AppSlidingPill(
+                    slotCount: items.length,
+                    selectedIndex: activeSlotIndex,
+                    color: TudioColors.primary,
+                    stretchFactor: AppMotion.activePillStretch,
                   ),
                 ),
-              );
-            })
-            .toList(growable: false),
+              Row(
+                children: items
+                    .map((item) {
+                      final selected = item.branchIndex == selectedBranchIndex;
+                      return Expanded(
+                        child: InkWell(
+                          key: ValueKey('shell-v2-tab-${item.branchIndex}'),
+                          onTap: () {
+                            if (!selected) {
+                              try {
+                                HapticFeedback.selectionClick();
+                              } catch (_) {
+                                // Guard platforms/tests without haptic support.
+                              }
+                            }
+                            onSelected(item.branchIndex);
+                          },
+                          borderRadius: TudioRadius.fullAll,
+                          child: SizedBox(
+                            height: 48,
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                AppDockMotion(
+                                  selected: selected,
+                                  peakScale: 1.18,
+                                  child: Icon(
+                                    item.icon,
+                                    size: 19,
+                                    color: selected
+                                        ? TudioColors.onPrimary
+                                        : TudioColors.onSurfaceMuted,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                AnimatedDefaultTextStyle(
+                                  duration: AppMotion.fast,
+                                  curve: AppMotion.standard,
+                                  style: TudioTypography.labelSm().copyWith(
+                                    fontSize: 10,
+                                    fontWeight: selected
+                                        ? FontWeight.w700
+                                        : FontWeight.w600,
+                                    color: selected
+                                        ? TudioColors.onPrimary
+                                        : TudioColors.onSurfaceMuted,
+                                  ),
+                                  child: Text(
+                                    item.label,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    })
+                    .toList(growable: false),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

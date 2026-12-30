@@ -20,6 +20,12 @@ void main() {
   testWidgets('TudioApp uses TudioTheme.light and 3-tab AppShell', (
     tester,
   ) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(
+      tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+    );
+
     final container = ProviderContainer(
       overrides: [
         routeGuardStateProvider.overrideWith(_SignedInGuardNotifier.new),
