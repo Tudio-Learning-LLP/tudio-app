@@ -7,12 +7,14 @@ import '../../../../design_system/components/app_context_badge.dart';
 import '../../../../design_system/components/app_overall_progress_card.dart';
 import '../../../../design_system/components/app_revision_subject_row.dart';
 import '../../../../design_system/components/app_subject_tone.dart';
+import '../../../../design_system/motion/motion.dart';
 import '../../../../design_system/tokens/app_colors.dart';
 import '../../../../design_system/tokens/app_spacing.dart';
 import '../../../../design_system/typography/app_typography.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../subjects/data/subject_catalog.dart';
 import '../../../subjects/presentation/models/subject_item.dart';
+import '../../../subjects/presentation/screens/subject_detail_screen.dart';
 
 // TODO(content): Figma overall revision percent (64) is NOT the mean of the
 // six subjects (57.2). Keep as its own fixture field until backend provides it.
@@ -213,35 +215,64 @@ class ReviseScreen extends StatelessWidget {
             const SizedBox(height: 12),
             for (var i = 0; i < subjects.length; i++) ...[
               if (i > 0) const SizedBox(height: _rowGap),
-              AppRevisionSubjectRow(
-                cardKey: ValueKey('revise-subject-${subjects[i].id}'),
-                tileKey: ValueKey('revise-subject-tile-${subjects[i].id}'),
-                pillKey: ValueKey('revise-subject-pill-${subjects[i].id}'),
-                tone: _toneFor(subjects[i].id),
-                minHeight: _rowHeight,
-                borderRadius: _rowRadius,
-                rotateTile: true,
-                percentPillMinWidth: 55,
-                percentPillHeight: 29,
-                title: subjects[i].localizedTitle(l10n),
-                titleStyle: subjects[i].isMalayalamScript
-                    ? AppTypography.headingCard.copyWith(
-                        fontFamily: AppTypography.malayalamFontFamily,
-                        fontWeight: FontWeight.w400,
-                        letterSpacing: 0,
-                      )
-                    : AppTypography.headingCard,
-                progress: subjects[i].percent / 100.0,
-                percentLabel: '${subjects[i].percent}%',
-                icon: Image.asset(
-                  subjects[i].iconAsset,
-                  width: 22,
-                  height: 22,
-                  fit: BoxFit.contain,
-                  errorBuilder: (context, error, stackTrace) =>
-                      const SizedBox(width: 22, height: 22),
+              Listener(
+                behavior: HitTestBehavior.translucent,
+                onPointerDown: onSubjectTap != null
+                    ? null
+                    : (_) {
+                        final router = GoRouter.maybeOf(context);
+                        if (router == null) return;
+                        final slug = subjectSlugForExploreId(subjects[i].id);
+                        final detail = findSubjectBySlug(slug);
+                        warmUpSubjectSheet(
+                          context,
+                          cacheKey: '$slug:1',
+                          slug: slug,
+                          fallbackIconAsset: subjects[i].iconAsset,
+                          builder: detail == null
+                              ? null
+                              : () => SubjectDetailScreen(
+                                  subject: detail,
+                                  initialTabIndex: 1,
+                                  onMockTestsTap: () => router.push(
+                                    '/subjects/${detail.slug}/chapters/1/mock-test',
+                                  ),
+                                  onRevisionMockTestsTap: () => router.push(
+                                    '/subjects/${detail.slug}/chapters/1/mock-test',
+                                  ),
+                                ),
+                        );
+                      },
+                child: AppRevisionSubjectRow(
+                  cardKey: ValueKey('revise-subject-${subjects[i].id}'),
+                  tileKey: ValueKey('revise-subject-tile-${subjects[i].id}'),
+                  pillKey: ValueKey('revise-subject-pill-${subjects[i].id}'),
+                  tone: _toneFor(subjects[i].id),
+                  minHeight: _rowHeight,
+                  borderRadius: _rowRadius,
+                  rotateTile: true,
+                  percentPillMinWidth: 55,
+                  percentPillHeight: 29,
+                  title: subjects[i].localizedTitle(l10n),
+                  titleStyle: subjects[i].isMalayalamScript
+                      ? AppTypography.headingCard.copyWith(
+                          fontFamily: AppTypography.malayalamFontFamily,
+                          fontWeight: FontWeight.w400,
+                          letterSpacing: 0,
+                        )
+                      : AppTypography.headingCard,
+                  progress: subjects[i].percent / 100.0,
+                  percentLabel: '${subjects[i].percent}%',
+                  icon: Image.asset(
+                    subjects[i].iconAsset,
+                    width: 22,
+                    height: 22,
+                    fit: BoxFit.contain,
+                    errorBuilder: (context, error, stackTrace) =>
+                        const SizedBox(width: 22, height: 22),
+                  ),
+                  onTap: () => _openSubject(context, subjects[i]),
                 ),
-                onTap: () => _openSubject(context, subjects[i]),
               ),
             ],
           ],

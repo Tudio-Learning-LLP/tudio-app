@@ -158,9 +158,7 @@ GoRoute _routeFromMetadata(RouteMetadata meta, Ref ref) {
       path: meta.path,
       pageBuilder: (context, state) => _smoothSlidePage(
         state.pageKey,
-        GlobalSearchScreen(
-          initialQuery: state.uri.queryParameters['q'] ?? '',
-        ),
+        GlobalSearchScreen(initialQuery: state.uri.queryParameters['q'] ?? ''),
       ),
     );
   }
@@ -242,18 +240,24 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           final subject = findSubjectBySlug(state.pathParameters['subjectId'])!;
           final tab = state.uri.queryParameters['tab'];
           final initialTabIndex = tab == 'revision' ? 1 : 0;
-          return _smoothSlidePage(
-            state.pageKey,
-            SubjectDetailScreen(
-              subject: subject,
-              initialTabIndex: initialTabIndex,
-              onMockTestsTap: () => context.push(
-                '/subjects/${subject.slug}/chapters/1/mock-test',
-              ),
-              onRevisionMockTestsTap: () => context.push(
-                '/subjects/${subject.slug}/chapters/1/mock-test',
-              ),
-            ),
+          final cacheKey = '${subject.slug}:$initialTabIndex';
+          final warmed = SheetRiseWarmupCache.instance.take(cacheKey);
+          return appSheetRisePage(
+            context: context,
+            key: state.pageKey,
+            sourceId: subject.slug,
+            child:
+                warmed ??
+                SubjectDetailScreen(
+                  subject: subject,
+                  initialTabIndex: initialTabIndex,
+                  onMockTestsTap: () => context.push(
+                    '/subjects/${subject.slug}/chapters/1/mock-test',
+                  ),
+                  onRevisionMockTestsTap: () => context.push(
+                    '/subjects/${subject.slug}/chapters/1/mock-test',
+                  ),
+                ),
           );
         },
       ),

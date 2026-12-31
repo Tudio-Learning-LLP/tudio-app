@@ -3,6 +3,15 @@ import 'package:material_ui/material_ui.dart';
 /// Configurable global intensity level for Tudio's motion language.
 enum AppMotionIntensity { calm, signature, bold }
 
+/// Selectable transition mode for `/subjects/:subjectId`.
+enum SubjectTransitionMode { sheetRise, platform }
+
+/// Visual quality tier for the Sheet Rise transition backdrop.
+/// - [high]: Home scales, dims (`0 -> 18%`), constant radius `0`.
+/// - [balanced]: removes Home dim overlay (auto-selected in debug if a frame
+///   build exceeds [AppMotion.sheetDebugAutoDowngradeMs]).
+enum SheetQuality { high, balanced }
+
 /// Shared motion tokens for Tudio's post-setup motion system.
 ///
 /// Every animated wrapper in `lib/design_system/motion/` reads its timing,
@@ -78,6 +87,45 @@ abstract final class AppMotion {
   // Dock feedback
   static const Duration dockBounceDuration = Duration(milliseconds: 240);
   static const double dockBouncePeakScale = 1.12;
+
+  // Sheet Rise subject transition (`/subjects/:subjectId`)
+  static SubjectTransitionMode subjectTransition =
+      SubjectTransitionMode.sheetRise;
+  static SheetQuality sheetQuality = SheetQuality.high;
+  static const Duration sheetOpenDuration = Duration(milliseconds: 380);
+  static const Duration sheetCloseDuration = Duration(milliseconds: 300);
+  static const Duration sheetReducedDuration = Duration(milliseconds: 120);
+  static const Curve sheetCurve = Cubic(0.16, 1.0, 0.3, 1.0);
+  static const double sheetTopRadius = 28.0;
+  static const double sheetRadiusMorphStart = 0.70;
+  static const double sheetBackdropScaleEnd = 0.94;
+  static const double sheetBackdropTranslateYEnd = 10.0;
+  static const double sheetBackdropTopRadiusEnd = 0.0;
+  static const double sheetBackdropDimOpacity = 0.18;
+  static const double sheetGrabHandleWidth = 36.0;
+  static const double sheetGrabHandleHeight = 4.0;
+  static const double sheetGrabHandleOpacity = 0.35;
+  static const double sheetGrabHandleStart = 0.60;
+  static const double sheetGrabHandleTopOffset = 3.0;
+  static const double sheetDragTopZoneHeight = 80.0;
+  static const double sheetDismissThreshold = 0.22;
+  static const double sheetDismissVelocity = 700.0;
+  // Critically damped (zeta = damping / (2 * sqrt(mass * stiffness)) = 1.0).
+  static const SpringDescription sheetDismissSpring = SpringDescription(
+    mass: 1.0,
+    stiffness: 400.0,
+    damping: 40.0,
+  );
+  static const double sheetStaggerStart = 0.60;
+  static const int sheetStaggerStepMs = 35;
+  static const double sheetStaggerRisePx = 10.0;
+  static const int sheetMaxStaggerRows = 6;
+  static const double sheetProgressStart = 0.90;
+  static const int sheetDebugFrameBudgetMs = 8;
+  static const int sheetDebugAutoDowngradeMs = 12;
+  static const Duration sheetWarmupTtl = Duration(seconds: 5);
+  static const int sheetHeroCacheWidth = 354;
+  static const int sheetIconCacheWidth = 120;
 
   // Intensity-derived getters (`calm` reproduces exact baseline tokens).
   static double get activeRiseOffset => switch (intensity) {

@@ -3,9 +3,14 @@ import 'package:material_ui/material_ui.dart';
 /// Smooth slide-and-fade entrance for the inner scrollable content of the V2
 /// setup screens while the shared header and bottom CTA stay anchored.
 class TudioSetupContentEntrance extends StatefulWidget {
-  const TudioSetupContentEntrance({super.key, required this.child});
+  const TudioSetupContentEntrance({
+    super.key,
+    required this.child,
+    this.suppress = false,
+  });
 
   final Widget child;
+  final bool suppress;
 
   @override
   State<TudioSetupContentEntrance> createState() =>
@@ -21,9 +26,11 @@ class _V2SetupContentEntranceState extends State<TudioSetupContentEntrance>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (widget.suppress || MediaQuery.disableAnimationsOf(context)) {
       _controller?.dispose();
       _controller = null;
+      _fade = null;
+      _slide = null;
       return;
     }
     if (_controller == null) {
