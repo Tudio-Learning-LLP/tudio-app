@@ -8,29 +8,32 @@ void main() {
   });
 
   group('AppMotion intensity', () {
-    test('calm equals original baseline tokens; signature and bold scale up', () {
-      AppMotion.intensity = AppMotionIntensity.calm;
-      expect(AppMotion.activeRiseOffset, AppMotion.riseOffset);
-      expect(AppMotion.activePressScale, AppMotion.pressScale);
-      expect(AppMotion.activeStaggerStep, AppMotion.staggerStep);
-      expect(AppMotion.activeMaxTotalStagger, AppMotion.maxTotalStagger);
+    test(
+      'calm equals original baseline tokens; signature and bold scale up',
+      () {
+        AppMotion.intensity = AppMotionIntensity.calm;
+        expect(AppMotion.activeRiseOffset, AppMotion.riseOffset);
+        expect(AppMotion.activePressScale, AppMotion.pressScale);
+        expect(AppMotion.activeStaggerStep, AppMotion.staggerStep);
+        expect(AppMotion.activeMaxTotalStagger, AppMotion.maxTotalStagger);
 
-      AppMotion.intensity = AppMotionIntensity.signature;
-      expect(AppMotion.activeRiseOffset, 28.0);
-      expect(AppMotion.activeEntryScale, 0.94);
-      expect(AppMotion.activePressScale, 0.94);
-      expect(AppMotion.activeStaggerStep, const Duration(milliseconds: 70));
-      expect(
-        AppMotion.activeMaxTotalStagger,
-        const Duration(milliseconds: 560),
-      );
-      expect(AppMotion.activeRouteSlidePx, 36.0);
-      expect(AppMotion.activeRouteScaleBegin, 0.92);
+        AppMotion.intensity = AppMotionIntensity.signature;
+        expect(AppMotion.activeRiseOffset, 28.0);
+        expect(AppMotion.activeEntryScale, 0.94);
+        expect(AppMotion.activePressScale, 0.94);
+        expect(AppMotion.activeStaggerStep, const Duration(milliseconds: 70));
+        expect(
+          AppMotion.activeMaxTotalStagger,
+          const Duration(milliseconds: 560),
+        );
+        expect(AppMotion.activeRouteSlidePx, 36.0);
+        expect(AppMotion.activeRouteScaleBegin, 0.92);
 
-      AppMotion.intensity = AppMotionIntensity.bold;
-      expect(AppMotion.activeRiseOffset, greaterThan(28.0));
-      expect(AppMotion.activePressScale, lessThan(0.94));
-    });
+        AppMotion.intensity = AppMotionIntensity.bold;
+        expect(AppMotion.activeRiseOffset, greaterThan(28.0));
+        expect(AppMotion.activePressScale, lessThan(0.94));
+      },
+    );
   });
 
   group('AppStaggerWords', () {
@@ -55,10 +58,7 @@ void main() {
       await tester.pumpWidget(
         const MaterialApp(
           home: Scaffold(
-            body: AppStaggerWords(
-              text: 'പഠന ഡാഷ്ബോർഡ്',
-              isMalayalam: true,
-            ),
+            body: AppStaggerWords(text: 'പഠന ഡാഷ്ബോർഡ്', isMalayalam: true),
           ),
         ),
       );
@@ -90,39 +90,40 @@ void main() {
 
   group('AppSwipeableSelection', () {
     for (final slotCount in const [2, 3, 5]) {
-      testWidgets('snaps to target slot on horizontal drag ($slotCount slots)', (
-        tester,
-      ) async {
-        int selected = 0;
-        await tester.pumpWidget(
-          MaterialApp(
-            home: Scaffold(
-              body: Center(
-                child: SizedBox(
-                  width: 300,
-                  height: 48,
-                  child: StatefulBuilder(
-                    builder: (context, setState) => AppSwipeableSelection(
-                      slotCount: slotCount,
-                      selectedIndex: selected,
-                      enableHaptics: false,
-                      onSelected: (next) => setState(() => selected = next),
-                      child: const ColoredBox(color: Colors.transparent),
+      testWidgets(
+        'snaps to target slot on horizontal drag ($slotCount slots)',
+        (tester) async {
+          int selected = 0;
+          await tester.pumpWidget(
+            MaterialApp(
+              home: Scaffold(
+                body: Center(
+                  child: SizedBox(
+                    width: 300,
+                    height: 48,
+                    child: StatefulBuilder(
+                      builder: (context, setState) => AppSwipeableSelection(
+                        slotCount: slotCount,
+                        selectedIndex: selected,
+                        enableHaptics: false,
+                        onSelected: (next) => setState(() => selected = next),
+                        child: const ColoredBox(color: Colors.transparent),
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
-          ),
-        );
+          );
 
-        await tester.drag(
-          find.byType(AppSwipeableSelection),
-          const Offset(260, 0),
-        );
-        await tester.pumpAndSettle();
-        expect(selected, slotCount - 1);
-      });
+          await tester.drag(
+            find.byType(AppSwipeableSelection),
+            const Offset(260, 0),
+          );
+          await tester.pumpAndSettle();
+          expect(selected, slotCount - 1);
+        },
+      );
     }
   });
 

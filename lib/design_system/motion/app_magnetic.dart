@@ -5,11 +5,7 @@ import 'app_motion.dart';
 /// Magnetic touch drift wrapper: pulls a button or icon up to [maxDriftPx]
 /// (`6 px`) toward the finger while pressed and springs back on release.
 class AppMagnetic extends StatefulWidget {
-  const AppMagnetic({
-    super.key,
-    required this.child,
-    this.maxDriftPx = 6.0,
-  });
+  const AppMagnetic({super.key, required this.child, this.maxDriftPx = 6.0});
 
   final Widget child;
   final double maxDriftPx;
@@ -24,16 +20,10 @@ class _AppMagneticState extends State<AppMagnetic> {
   void _update(Offset localPos) {
     final size = context.size;
     if (size == null || size.isEmpty) return;
-    final dx =
-        (((localPos.dx / size.width) * 2.0 - 1.0) * widget.maxDriftPx).clamp(
-          -widget.maxDriftPx,
-          widget.maxDriftPx,
-        );
-    final dy =
-        (((localPos.dy / size.height) * 2.0 - 1.0) * widget.maxDriftPx).clamp(
-          -widget.maxDriftPx,
-          widget.maxDriftPx,
-        );
+    final dx = (((localPos.dx / size.width) * 2.0 - 1.0) * widget.maxDriftPx)
+        .clamp(-widget.maxDriftPx, widget.maxDriftPx);
+    final dy = (((localPos.dy / size.height) * 2.0 - 1.0) * widget.maxDriftPx)
+        .clamp(-widget.maxDriftPx, widget.maxDriftPx);
     setState(() => _drift = Offset(dx, dy));
   }
 
