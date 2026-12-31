@@ -98,11 +98,7 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
                 ),
                 child: Row(
                   children: [
-                    const Icon(
-                      Icons.search,
-                      size: 20,
-                      color: _kPrimary,
-                    ),
+                    const Icon(Icons.search, size: 20, color: _kPrimary),
                     const SizedBox(width: 10),
                     Expanded(
                       child: TextField(
@@ -175,7 +171,9 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
                       children: [
                         if (matchingSubjects.isNotEmpty) ...[
                           Text(
-                            normalized.isEmpty ? 'Subjects' : 'Matching subjects',
+                            normalized.isEmpty
+                                ? 'Subjects'
+                                : 'Matching subjects',
                             style: const TextStyle(
                               fontFamily: 'Inter',
                               fontSize: 14,

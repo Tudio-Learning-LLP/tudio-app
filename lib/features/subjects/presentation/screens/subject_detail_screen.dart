@@ -55,6 +55,8 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen> {
       (c) => c.status == ChapterStatus.inProgress,
       orElse: () => subject.chapters.first,
     );
+    final suppressEntrance =
+        SheetRiseScope.maybeOf(context)?.suppressDefaultEntrance ?? false;
 
     return Scaffold(
       key: const ValueKey('v2-subject-detail-screen'),
@@ -72,6 +74,7 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen> {
             ),
             Expanded(
               child: TudioSetupContentEntrance(
+                suppress: suppressEntrance,
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
                   child: Column(
@@ -156,6 +159,7 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen> {
                               ),
                               width: 118,
                               height: 118,
+                              cacheWidth: AppMotion.sheetHeroCacheWidth,
                               fit: BoxFit.contain,
                               errorBuilder: (_, _, _) => const Icon(
                                 Icons.science_outlined,
@@ -190,14 +194,16 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen> {
                                     color: Color(0xFF101323),
                                   ),
                                 ),
-                                AppNumberFlip(
-                                  value: subject.percent,
-                                  suffix: '%',
-                                  style: const TextStyle(
-                                    fontFamily: 'Inter',
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w700,
-                                    color: Color(0xFF073DD0),
+                                SheetRiseProgressGate(
+                                  builder: (context, ready) => AppNumberFlip(
+                                    value: ready ? subject.percent : 0,
+                                    suffix: '%',
+                                    style: const TextStyle(
+                                      fontFamily: 'Inter',
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w700,
+                                      color: Color(0xFF073DD0),
+                                    ),
                                   ),
                                 ),
                               ],
@@ -209,13 +215,16 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen> {
                                 width: double.infinity,
                                 child: ColoredBox(
                                   color: const Color(0xFFBBCFF6),
-                                  child: AppProgressFill(
-                                    progress: progress,
-                                    child: const SizedBox.expand(
-                                      child: ColoredBox(
-                                        color: Color(0xFF073DD0),
-                                      ),
-                                    ),
+                                  child: SheetRiseProgressGate(
+                                    builder: (context, ready) =>
+                                        AppProgressFill(
+                                          progress: ready ? progress : 0.0,
+                                          child: const SizedBox.expand(
+                                            child: ColoredBox(
+                                              color: Color(0xFF073DD0),
+                                            ),
+                                          ),
+                                        ),
                                   ),
                                 ),
                               ),
@@ -272,11 +281,28 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen> {
                                     ),
                                   ),
                                   const SizedBox(height: 10),
-                                  for (final chapter in subject.chapters) ...[
-                                    _ChapterCard(
-                                      chapter: chapter,
-                                      onTap: () => _openChapter(chapter.number),
-                                    ),
+                                  for (
+                                    var i = 0;
+                                    i < subject.chapters.length;
+                                    i++
+                                  ) ...[
+                                    if (i < AppMotion.sheetMaxStaggerRows)
+                                      SheetRiseStaggerItem(
+                                        index: i,
+                                        child: _ChapterCard(
+                                          chapter: subject.chapters[i],
+                                          onTap: () => _openChapter(
+                                            subject.chapters[i].number,
+                                          ),
+                                        ),
+                                      )
+                                    else
+                                      _ChapterCard(
+                                        chapter: subject.chapters[i],
+                                        onTap: () => _openChapter(
+                                          subject.chapters[i].number,
+                                        ),
+                                      ),
                                     const SizedBox(height: 8),
                                   ],
                                   const SizedBox(height: 4),

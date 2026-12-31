@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../app/router/route_names.dart';
 import '../../../../design_system/motion/motion.dart';
 import '../../../../ui/components/tudio_primary_button.dart';
+import '../../../subjects/data/subject_catalog.dart';
+import '../../../subjects/presentation/screens/subject_detail_screen.dart';
 import '../controllers/home_controller.dart';
 import '../widgets/animated_home_hero_character.dart';
 
@@ -35,6 +37,33 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
         '${RoutePaths.searchResults}?q=${Uri.encodeQueryComponent(trimmed)}',
       );
     }
+  }
+
+  void _warmUpSubject(
+    BuildContext context,
+    String slug, {
+    String? fallbackIconAsset,
+  }) {
+    final router = GoRouter.maybeOf(context);
+    if (router == null) return;
+    final subject = findSubjectBySlug(slug);
+    warmUpSubjectSheet(
+      context,
+      cacheKey: '$slug:0',
+      slug: slug,
+      fallbackIconAsset: fallbackIconAsset,
+      builder: subject == null
+          ? null
+          : () => SubjectDetailScreen(
+              subject: subject,
+              onMockTestsTap: () => router.push(
+                '/subjects/${subject.slug}/chapters/1/mock-test',
+              ),
+              onRevisionMockTestsTap: () => router.push(
+                '/subjects/${subject.slug}/chapters/1/mock-test',
+              ),
+            ),
+    );
   }
 
   @override
@@ -169,6 +198,12 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
                             icon: Icons.calculate_outlined,
                             badgeColor: const Color(0xFFE8EEFF),
                             iconColor: const Color(0xFF203DB7),
+                            onPointerDown: () => _warmUpSubject(
+                              context,
+                              'mathematics',
+                              fallbackIconAsset:
+                                  'assets/images/subjects/subject_math.png',
+                            ),
                             onTap: () => context.push('/subjects/mathematics'),
                           ),
                         ),
@@ -185,6 +220,8 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
                             icon: Icons.science_outlined,
                             badgeColor: const Color(0xFFF0EBFF),
                             iconColor: const Color(0xFF543A9C),
+                            onPointerDown: () =>
+                                _warmUpSubject(context, 'physics'),
                             onTap: () => context.push('/subjects/physics'),
                           ),
                         ),
@@ -205,6 +242,11 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
                             icon: Icons.biotech_outlined,
                             badgeColor: const Color(0xFFFFF0D9),
                             iconColor: const Color(0xFF814815),
+                            onPointerDown: () => _warmUpSubject(
+                              context,
+                              'chemistry',
+                              fallbackIconAsset: 'assets/images/subjects/subject_chemistry.png',
+                            ),
                             onTap: () => context.push('/subjects/chemistry'),
                           ),
                         ),
@@ -221,6 +263,12 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
                             icon: Icons.eco_outlined,
                             badgeColor: const Color(0xFFE2F3E9),
                             iconColor: const Color(0xFF186148),
+                            onPointerDown: () => _warmUpSubject(
+                              context,
+                              'biology',
+                              fallbackIconAsset:
+                                  'assets/images/subjects/subject_biology.png',
+                            ),
                             onTap: () => context.push('/subjects/biology'),
                           ),
                         ),
@@ -423,6 +471,7 @@ class _SubjectGridCard extends StatelessWidget {
     required this.badgeColor,
     required this.iconColor,
     required this.onTap,
+    this.onPointerDown,
   });
 
   final String title;
@@ -431,57 +480,62 @@ class _SubjectGridCard extends StatelessWidget {
   final Color badgeColor;
   final Color iconColor;
   final VoidCallback onTap;
+  final VoidCallback? onPointerDown;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: Color(0xFFE4E5E0)),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(11, 9, 11, 10),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 31,
-                height: 31,
-                decoration: BoxDecoration(
-                  color: badgeColor,
-                  borderRadius: BorderRadius.circular(10),
+    return Listener(
+      behavior: HitTestBehavior.translucent,
+      onPointerDown: onPointerDown != null ? (_) => onPointerDown!() : null,
+      child: Material(
+        color: Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: const BorderSide(color: Color(0xFFE4E5E0)),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(11, 9, 11, 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 31,
+                  height: 31,
+                  decoration: BoxDecoration(
+                    color: badgeColor,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(icon, size: 18, color: iconColor),
                 ),
-                child: Icon(icon, size: 18, color: iconColor),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                  color: Color(0xFF11162A),
+                const SizedBox(height: 6),
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF11162A),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                subtitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 11,
-                  fontWeight: FontWeight.w500,
-                  color: Color(0xFF4D566A),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 11,
+                    fontWeight: FontWeight.w500,
+                    color: Color(0xFF4D566A),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'package:flutter/services.dart'
+    show FilteringTextInputFormatter, LengthLimitingTextInputFormatter;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -228,208 +230,212 @@ class _PhoneLoginScreenState extends ConsumerState<PhoneLoginScreen> {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                      LoginHero(
-                        key: const ValueKey('v2-login-illustration'),
-                        height: plan.heroHeight,
-                      ),
-                      SizedBox(height: plan.gapHeroToHeadline),
-                      const FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          'LISTEN. LEARN.',
-                          maxLines: 1,
+                        LoginHero(
+                          key: const ValueKey('v2-login-illustration'),
+                          height: plan.heroHeight,
+                        ),
+                        SizedBox(height: plan.gapHeroToHeadline),
+                        const FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            'LISTEN. LEARN.',
+                            maxLines: 1,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 38,
+                              fontWeight: FontWeight.w900,
+                              height: 1.08,
+                              letterSpacing: -1.8,
+                              color: Color(0xFF101323),
+                            ),
+                          ),
+                        ),
+                        const FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            'REPEAT.',
+                            maxLines: 1,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 38,
+                              fontWeight: FontWeight.w900,
+                              height: 1.08,
+                              letterSpacing: -1.8,
+                              color: Color(0xFF073DD0),
+                            ),
+                          ),
+                        ),
+                        SizedBox(height: plan.gapHeadlineToSubtitle),
+                        const Text(
+                          'The study app for Kerala school students.',
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontFamily: 'Inter',
-                            fontSize: 38,
-                            fontWeight: FontWeight.w900,
-                            height: 1.08,
-                            letterSpacing: -1.8,
-                            color: Color(0xFF101323),
-                          ),
-                        ),
-                      ),
-                      const FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          'REPEAT.',
-                          maxLines: 1,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontFamily: 'Inter',
-                            fontSize: 38,
-                            fontWeight: FontWeight.w900,
-                            height: 1.08,
-                            letterSpacing: -1.8,
-                            color: Color(0xFF073DD0),
-                          ),
-                        ),
-                      ),
-                      SizedBox(height: plan.gapHeadlineToSubtitle),
-                      const Text(
-                        'The study app for Kerala school students.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontFamily: 'Inter',
-                          fontSize: 13,
-                          fontWeight: FontWeight.w500,
-                          height: 1.45,
-                          color: Color(0xFF4E576E),
-                        ),
-                      ),
-                      SizedBox(height: plan.gapSubtitleToLabel),
-                      const Text(
-                        'Mobile number',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontFamily: 'Inter',
-                          fontSize: 23,
-                          fontWeight: FontWeight.w900,
-                          height: 1.26,
-                          letterSpacing: -0.7,
-                          color: Color(0xFF101323),
-                        ),
-                      ),
-                      SizedBox(height: plan.gapLabelToField),
-                      Container(
-                        key: const ValueKey('v2-login-phone-field'),
-                        height: 54,
-                        padding: const EdgeInsets.symmetric(horizontal: 17),
-                        decoration: BoxDecoration(
-                          color: TudioColors.surface,
-                          borderRadius: BorderRadius.circular(13),
-                          border: Border.all(color: const Color(0xFFB4BCD3)),
-                        ),
-                        child: Row(
-                          children: [
-                            const Text(
-                              'IN +91',
-                              style: TextStyle(
-                                fontFamily: 'Inter',
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
-                                color: Color(0xFF073DD0),
-                              ),
-                            ),
-                            const SizedBox(width: 13),
-                            Container(
-                              width: 1,
-                              height: 24,
-                              color: const Color(0xFFDADDCF),
-                            ),
-                            const SizedBox(width: 13),
-                            Expanded(
-                              child: TextField(
-                                controller: _phoneController,
-                                keyboardType: TextInputType.phone,
-                                style: const TextStyle(
-                                  fontFamily: 'Inter',
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.w700,
-                                  color: Color(0xFF101323),
-                                ),
-                                decoration: const InputDecoration(
-                                  isCollapsed: true,
-                                  border: InputBorder.none,
-                                  enabledBorder: InputBorder.none,
-                                  focusedBorder: InputBorder.none,
-                                  filled: false,
-                                  hintText: '98470 12345',
-                                  hintStyle: TextStyle(
-                                    fontFamily: 'Inter',
-                                    fontSize: 20,
-                                    fontWeight: FontWeight.w700,
-                                    color: Color(0xFF94A3B8),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      SizedBox(height: plan.gapFieldToHelper),
-                      const Align(
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          'I’ll send a verification code to this number.',
-                          style: TextStyle(
-                            fontFamily: 'Inter',
-                            fontSize: 12,
+                            fontSize: 13,
                             fontWeight: FontWeight.w500,
-                            height: 1.4,
+                            height: 1.45,
                             color: Color(0xFF4E576E),
                           ),
                         ),
-                      ),
-                      if (authState.errorMessage != null) ...[
-                        const SizedBox(height: 8),
-                        Align(
+                        SizedBox(height: plan.gapSubtitleToLabel),
+                        const Text(
+                          'Mobile number',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 23,
+                            fontWeight: FontWeight.w900,
+                            height: 1.26,
+                            letterSpacing: -0.7,
+                            color: Color(0xFF101323),
+                          ),
+                        ),
+                        SizedBox(height: plan.gapLabelToField),
+                        Container(
+                          key: const ValueKey('v2-login-phone-field'),
+                          height: 54,
+                          padding: const EdgeInsets.symmetric(horizontal: 17),
+                          decoration: BoxDecoration(
+                            color: TudioColors.surface,
+                            borderRadius: BorderRadius.circular(13),
+                            border: Border.all(color: const Color(0xFFB4BCD3)),
+                          ),
+                          child: Row(
+                            children: [
+                              const Text(
+                                'IN +91',
+                                style: TextStyle(
+                                  fontFamily: 'Inter',
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF073DD0),
+                                ),
+                              ),
+                              const SizedBox(width: 13),
+                              Container(
+                                width: 1,
+                                height: 24,
+                                color: const Color(0xFFDADDCF),
+                              ),
+                              const SizedBox(width: 13),
+                              Expanded(
+                                child: TextField(
+                                  controller: _phoneController,
+                                  keyboardType: TextInputType.phone,
+                                  inputFormatters: [
+                                    FilteringTextInputFormatter.digitsOnly,
+                                    LengthLimitingTextInputFormatter(10),
+                                  ],
+                                  style: const TextStyle(
+                                    fontFamily: 'Inter',
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.w700,
+                                    color: Color(0xFF101323),
+                                  ),
+                                  decoration: const InputDecoration(
+                                    isCollapsed: true,
+                                    border: InputBorder.none,
+                                    enabledBorder: InputBorder.none,
+                                    focusedBorder: InputBorder.none,
+                                    filled: false,
+                                    hintText: '98470 12345',
+                                    hintStyle: TextStyle(
+                                      fontFamily: 'Inter',
+                                      fontSize: 20,
+                                      fontWeight: FontWeight.w700,
+                                      color: Color(0xFF94A3B8),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        SizedBox(height: plan.gapFieldToHelper),
+                        const Align(
                           alignment: Alignment.centerLeft,
                           child: Text(
-                            authState.errorMessage!,
-                            style: TudioTypography.bodySm().copyWith(
-                              color: TudioColors.error,
+                            'I’ll send a verification code to this number.',
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                              height: 1.4,
+                              color: Color(0xFF4E576E),
                             ),
+                          ),
+                        ),
+                        if (authState.errorMessage != null) ...[
+                          const SizedBox(height: 8),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              authState.errorMessage!,
+                              style: TudioTypography.bodySm().copyWith(
+                                color: TudioColors.error,
+                              ),
+                            ),
+                          ),
+                        ],
+                        SizedBox(height: plan.gapHelperToCta),
+                        SizedBox(
+                          key: const ValueKey('v2-login-continue'),
+                          width: double.infinity,
+                          height: 52,
+                          child: Material(
+                            color: const Color(0xFFCEFA46),
+                            borderRadius: BorderRadius.circular(26),
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(26),
+                              onTap: authState.isSubmitting ? null : _onSendOtp,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 22,
+                                ),
+                                child: Stack(
+                                  alignment: Alignment.center,
+                                  children: [
+                                    Text(
+                                      authState.isSubmitting
+                                          ? 'Sending...'
+                                          : 'Continue',
+                                      style: const TextStyle(
+                                        fontFamily: 'Inter',
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w700,
+                                        color: Color(0xFF101323),
+                                      ),
+                                    ),
+                                    const Align(
+                                      alignment: Alignment.centerRight,
+                                      child: Icon(
+                                        Icons.arrow_forward,
+                                        size: 18,
+                                        color: Color(0xFF101323),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        SizedBox(height: plan.gapCtaToTerms),
+                        const Text(
+                          'By continuing, you agree to the Terms of Service\nand Privacy Policy.',
+                          key: ValueKey('v2-login-terms'),
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 11,
+                            fontWeight: FontWeight.w500,
+                            height: 1.45,
+                            color: Color(0xFF4E576E),
                           ),
                         ),
                       ],
-                      SizedBox(height: plan.gapHelperToCta),
-                      SizedBox(
-                        key: const ValueKey('v2-login-continue'),
-                        width: double.infinity,
-                        height: 52,
-                        child: Material(
-                          color: const Color(0xFFCEFA46),
-                          borderRadius: BorderRadius.circular(26),
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(26),
-                            onTap: authState.isSubmitting ? null : _onSendOtp,
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 22,
-                              ),
-                              child: Stack(
-                                alignment: Alignment.center,
-                                children: [
-                                  Text(
-                                    authState.isSubmitting
-                                        ? 'Sending...'
-                                        : 'Continue',
-                                    style: const TextStyle(
-                                      fontFamily: 'Inter',
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w700,
-                                      color: Color(0xFF101323),
-                                    ),
-                                  ),
-                                  const Align(
-                                    alignment: Alignment.centerRight,
-                                    child: Icon(
-                                      Icons.arrow_forward,
-                                      size: 18,
-                                      color: Color(0xFF101323),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      SizedBox(height: plan.gapCtaToTerms),
-                      const Text(
-                        'By continuing, you agree to the Terms of Service\nand Privacy Policy.',
-                        key: ValueKey('v2-login-terms'),
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontFamily: 'Inter',
-                          fontSize: 11,
-                          fontWeight: FontWeight.w500,
-                          height: 1.45,
-                          color: Color(0xFF4E576E),
-                        ),
-                      ),
-                    ],
                     ),
                   ),
                 );

@@ -54,7 +54,11 @@ class _AppStaggerWordsState extends State<AppStaggerWords>
   @override
   Widget build(BuildContext context) {
     if (_reduceMotion || _controller == null) {
-      return Text(widget.text, style: widget.style, textAlign: widget.textAlign);
+      return Text(
+        widget.text,
+        style: widget.style,
+        textAlign: widget.textAlign,
+      );
     }
 
     // Never split Malayalam text so complex script shaping stays intact.
@@ -81,7 +85,11 @@ class _AppStaggerWordsState extends State<AppStaggerWords>
         .where((w) => w.isNotEmpty)
         .toList(growable: false);
     if (words.isEmpty) {
-      return Text(widget.text, style: widget.style, textAlign: widget.textAlign);
+      return Text(
+        widget.text,
+        style: widget.style,
+        textAlign: widget.textAlign,
+      );
     }
 
     final wrapAlign = switch (widget.textAlign) {

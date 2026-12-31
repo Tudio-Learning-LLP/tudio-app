@@ -12,6 +12,7 @@ export 'app_progress_fill.dart';
 export 'app_reveal.dart';
 export 'app_ripple_pulse.dart';
 export 'app_shared_element.dart';
+export 'app_sheet_rise_page.dart';
 export 'app_shine.dart';
 export 'app_sliding_pill.dart';
 export 'app_spring_builder.dart';

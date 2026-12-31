@@ -60,14 +60,10 @@ class _AppTiltState extends State<AppTilt> {
       builder: (context, constraints) {
         return Listener(
           behavior: HitTestBehavior.translucent,
-          onPointerDown: (e) => _updatePointer(
-            e.localPosition,
-            context.size ?? Size.zero,
-          ),
-          onPointerMove: (e) => _updatePointer(
-            e.localPosition,
-            context.size ?? Size.zero,
-          ),
+          onPointerDown: (e) =>
+              _updatePointer(e.localPosition, context.size ?? Size.zero),
+          onPointerMove: (e) =>
+              _updatePointer(e.localPosition, context.size ?? Size.zero),
           onPointerUp: (_) => _reset(),
           onPointerCancel: (_) => _reset(),
           child: TweenAnimationBuilder<Offset>(

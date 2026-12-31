@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/router/route_names.dart';
+import '../../../../design_system/tokens/app_colors.dart';
 import '../../../../ui/components/tudio_navigation_bars.dart';
 import '../../../../ui/components/tudio_setup_content_entrance.dart';
 import '../controllers/personal_setup_controller.dart';
@@ -19,6 +20,7 @@ class PersonalSetupScreen extends ConsumerStatefulWidget {
 
 class _PersonalSetupScreenState extends ConsumerState<PersonalSetupScreen> {
   late final TextEditingController _nameController;
+  bool _showValidationErrors = false;
 
   @override
   void initState() {
@@ -42,7 +44,16 @@ class _PersonalSetupScreenState extends ConsumerState<PersonalSetupScreen> {
     }
   }
 
-  Future<void> _pickDistrict(String current) async {
+  void _onContinue() {
+    final setupState = ref.read(personalSetupProvider);
+    if (!setupState.isValid) {
+      setState(() => _showValidationErrors = true);
+      return;
+    }
+    context.go(RoutePaths.onboardingSyllabus);
+  }
+
+  Future<void> _pickDistrict(String? current) async {
     final selected = await showModalBottomSheet<String>(
       context: context,
       backgroundColor: const Color(0xFFFFFDF4),
@@ -105,8 +116,11 @@ class _PersonalSetupScreenState extends ConsumerState<PersonalSetupScreen> {
   Widget build(BuildContext context) {
     final setupState = ref.watch(personalSetupProvider);
     final controller = ref.read(personalSetupProvider.notifier);
-    final selectedGender = setupState.gender ?? PersonalGender.female;
-    final selectedDistrict = setupState.district ?? 'Ernakulam';
+    final selectedGender = setupState.gender;
+    final selectedDistrict = setupState.district;
+    final nameError = _showValidationErrors && setupState.name.trim().isEmpty;
+    final genderError = _showValidationErrors && selectedGender == null;
+    final districtError = _showValidationErrors && selectedDistrict == null;
 
     return Scaffold(
       key: const ValueKey('v2-personal-setup-screen'),
@@ -203,10 +217,13 @@ class _PersonalSetupScreenState extends ConsumerState<PersonalSetupScreen> {
                                 color: const Color(0xFFF8FAFE),
                                 borderRadius: BorderRadius.circular(15),
                                 border: Border.all(
-                                  color: const Color(0xFF245BF5),
+                                  color: nameError
+                                      ? AppColors.error
+                                      : const Color(0xFF245BF5),
                                 ),
                               ),
                               child: TextField(
+                                key: const ValueKey('v2-setup-name-field'),
                                 controller: _nameController,
                                 onChanged: controller.setName,
                                 style: const TextStyle(
@@ -232,13 +249,15 @@ class _PersonalSetupScreenState extends ConsumerState<PersonalSetupScreen> {
                               ),
                             ),
                             const SizedBox(height: 7),
-                            const Text(
-                              'Use the name you’d like to see on your profile.',
+                            Text(
+                              nameError ? 'Please enter your full name.' : 'Use the name you’d like to see on your profile.',
                               style: TextStyle(
                                 fontFamily: 'Inter',
                                 fontSize: 13,
                                 fontWeight: FontWeight.w500,
-                                color: Color(0xFF4A5A74),
+                                color: nameError
+                                    ? AppColors.error
+                                    : const Color(0xFF4A5A74),
                               ),
                             ),
                           ],
@@ -290,6 +309,18 @@ class _PersonalSetupScreenState extends ConsumerState<PersonalSetupScreen> {
                                   ),
                               ],
                             ),
+                            if (genderError) ...[
+                              const SizedBox(height: 8),
+                              const Text(
+                                'Please select your gender.',
+                                style: TextStyle(
+                                  fontFamily: 'Inter',
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w500,
+                                  color: AppColors.error,
+                                ),
+                              ),
+                            ],
                           ],
                         ),
                       ),
@@ -408,8 +439,10 @@ class _PersonalSetupScreenState extends ConsumerState<PersonalSetupScreen> {
                               color: const Color(0xFFF8FAFE),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(15),
-                                side: const BorderSide(
-                                  color: Color(0xFFDEDFD8),
+                                side: BorderSide(
+                                  color: districtError
+                                      ? AppColors.error
+                                      : const Color(0xFFDEDFD8),
                                 ),
                               ),
                               child: InkWell(
@@ -428,12 +461,17 @@ class _PersonalSetupScreenState extends ConsumerState<PersonalSetupScreen> {
                                         MainAxisAlignment.spaceBetween,
                                     children: [
                                       Text(
-                                        selectedDistrict,
-                                        style: const TextStyle(
+                                        selectedDistrict ??
+                                            'Select your district',
+                                        style: TextStyle(
                                           fontFamily: 'Inter',
                                           fontSize: 15,
-                                          fontWeight: FontWeight.w700,
-                                          color: Color(0xFF101323),
+                                          fontWeight: selectedDistrict != null
+                                              ? FontWeight.w700
+                                              : FontWeight.w500,
+                                          color: selectedDistrict != null
+                                              ? const Color(0xFF101323)
+                                              : const Color(0xFF4A5A74),
                                         ),
                                       ),
                                       Container(
@@ -454,6 +492,18 @@ class _PersonalSetupScreenState extends ConsumerState<PersonalSetupScreen> {
                                 ),
                               ),
                             ),
+                            if (districtError) ...[
+                              const SizedBox(height: 8),
+                              const Text(
+                                'Please select your district.',
+                                style: TextStyle(
+                                  fontFamily: 'Inter',
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w500,
+                                  color: AppColors.error,
+                                ),
+                              ),
+                            ],
                           ],
                         ),
                       ),
@@ -471,8 +521,9 @@ class _PersonalSetupScreenState extends ConsumerState<PersonalSetupScreen> {
                   color: const Color(0xFFCDFA46),
                   borderRadius: BorderRadius.circular(27),
                   child: InkWell(
+                    key: const ValueKey('v2-setup-continue'),
                     borderRadius: BorderRadius.circular(27),
-                    onTap: () => context.go(RoutePaths.onboardingSyllabus),
+                    onTap: _onContinue,
                     child: const Padding(
                       padding: EdgeInsets.symmetric(horizontal: 20),
                       child: Stack(

@@ -84,10 +84,7 @@ class _FlipDigit extends StatelessWidget {
                 final dy = isIncoming
                     ? (1.0 - animation.value) * 14.0
                     : -(1.0 - animation.value) * 14.0;
-                return Transform.translate(
-                  offset: Offset(0, dy),
-                  child: inner,
-                );
+                return Transform.translate(offset: Offset(0, dy), child: inner);
               },
             ),
           );
