@@ -3,10 +3,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/config/app_config.dart';
 import '../../../../app/router/route_guards.dart';
+import '../../../../core/network/app_failure.dart';
+import '../../../../core/network/dio_client.dart';
 import '../../../authentication/presentation/controllers/auth_controller.dart';
+import '../../data/mappers/onboarding_payload_mapper.dart';
 import '../../data/repositories/draft_profile_repository.dart';
+import '../../data/repositories/remote_profile_repository.dart';
 import '../../domain/entities/profile_entities.dart';
 import '../../domain/repositories/profile_repository.dart';
+import 'personal_setup_controller.dart';
 
 @immutable
 class ProfileState {
@@ -44,6 +49,9 @@ class ProfileState {
 
 final profileRepositoryProvider = Provider<ProfileRepository>((ref) {
   final config = ref.watch(appConfigProvider);
+  if (config.apiMode.isRemote) {
+    return RemoteProfileRepository(ref.watch(apiClientProvider));
+  }
   if (config.environment.isProduction) {
     throw StateError(
       'DraftProfileRepository must not be used in production builds.',
@@ -58,6 +66,179 @@ class ProfileController extends Notifier<ProfileState> {
     // Reset profile/entitlement state whenever auth account changes or logs out.
     ref.watch(authControllerProvider.select((s) => s.accountId));
     return const ProfileState();
+  }
+
+  /// Loads `GET /api/v1/me` (or fake profile in `API_MODE=fake`) and updates
+  /// local profile state.
+  Future<bool> loadMe() async {
+    final coordinator = ref.read(sessionCoordinatorProvider);
+    final startGen = coordinator.sessionGeneration;
+
+    state = state.copyWith(isLoading: true, clearError: true);
+    final repo = ref.read(profileRepositoryProvider);
+    if (repo is RemoteProfileRepository) {
+      final result = await repo.fetchMe();
+      if (coordinator.sessionGeneration != startGen) return false;
+      return result.when(
+        success: (me) {
+          state = state.copyWith(
+            profile: me.profile,
+            isLoading: false,
+            clearError: true,
+          );
+          final currentGuard = ref.read(routeGuardStateProvider);
+          ref
+              .read(routeGuardStateProvider.notifier)
+              .setState(
+                RouteGuardState(
+                  authStatus: currentGuard.authStatus,
+                  onboardingStatus: me.onboardingCompleted
+                      ? OnboardingStatus.completed
+                      : OnboardingStatus.incomplete,
+                  entitlementStatus: currentGuard.entitlementStatus,
+                ),
+              );
+          return true;
+        },
+        failure: (err) {
+          state = state.copyWith(
+            isLoading: false,
+            errorMessage: err.userMessage,
+          );
+          return false;
+        },
+      );
+    }
+
+    final result = await repo.fetchProfile();
+    if (coordinator.sessionGeneration != startGen) return false;
+    return result.when(
+      success: (profile) {
+        state = state.copyWith(
+          profile: profile,
+          isLoading: false,
+          clearError: true,
+        );
+        return true;
+      },
+      failure: (err) {
+        state = state.copyWith(isLoading: false, errorMessage: err.userMessage);
+        return false;
+      },
+    );
+  }
+
+  /// Submits ONE `PATCH /api/v1/me` request after Step 2 completes.
+  ///
+  /// Does not collect or send school fields. Maps backend validation
+  /// `details[]` into a readable message when available.
+  Future<bool> submitOnboarding({
+    required PersonalSetupState setup,
+    required String classLevelId,
+    DateTime? today,
+  }) async {
+    final gender = setup.gender;
+    if (setup.name.trim().isEmpty || gender == null || classLevelId.isEmpty) {
+      state = state.copyWith(
+        errorMessage: 'Please complete all required profile details.',
+      );
+      return false;
+    }
+
+    final coordinator = ref.read(sessionCoordinatorProvider);
+    final startGen = coordinator.sessionGeneration;
+    final repo = ref.read(profileRepositoryProvider);
+
+    state = state.copyWith(isLoading: true, clearError: true);
+    if (repo is RemoteProfileRepository) {
+      final body = OnboardingPayloadMapper.buildPatchMeBody(
+        fullName: setup.name,
+        classLevelId: classLevelId,
+        age: setup.age,
+        gender: gender,
+        today: today ?? DateTime.now(),
+        districtId: setup.districtId,
+        preferredLanguage: setup.preferredLanguage,
+        interests: setup.interests,
+      );
+      final result = await repo.patchMe(body);
+      if (coordinator.sessionGeneration != startGen) return false;
+
+      return result.when(
+        success: (me) {
+          state = state.copyWith(
+            profile: me.profile,
+            isLoading: false,
+            clearError: true,
+          );
+          final currentGuard = ref.read(routeGuardStateProvider);
+          ref
+              .read(routeGuardStateProvider.notifier)
+              .setState(
+                RouteGuardState(
+                  authStatus: currentGuard.authStatus,
+                  onboardingStatus: me.onboardingCompleted
+                      ? OnboardingStatus.completed
+                      : currentGuard.onboardingStatus,
+                  entitlementStatus: currentGuard.entitlementStatus,
+                ),
+              );
+          return true;
+        },
+        failure: (err) {
+          String message = err.userMessage;
+          final cause = err.cause;
+          if (cause is AppFailure && cause.details.isNotEmpty) {
+            final joined = cause.details
+                .map((d) => d is Map ? d['message'] ?? d.toString() : '$d')
+                .where((s) => s.toString().trim().isNotEmpty)
+                .join('\n');
+            if (joined.isNotEmpty) message = joined;
+          }
+          state = state.copyWith(isLoading: false, errorMessage: message);
+          return false;
+        },
+      );
+    }
+
+    final dob = OnboardingPayloadMapper.dateOfBirthFromAge(
+      setup.age,
+      today ?? DateTime.now(),
+    );
+    final fallbackResult = await repo.saveProfile(
+      name: setup.name,
+      district: setup.district ?? '',
+      school: '',
+      classLevel: setup.classLevel ?? 10,
+      dateOfBirthIso: dob,
+      gender: OnboardingPayloadMapper.mapGender(gender),
+    );
+    if (coordinator.sessionGeneration != startGen) return false;
+    return fallbackResult.when(
+      success: (profile) {
+        state = state.copyWith(
+          profile: profile,
+          isLoading: false,
+          clearError: true,
+        );
+        return true;
+      },
+      failure: (err) {
+        state = state.copyWith(isLoading: false, errorMessage: err.userMessage);
+        return false;
+      },
+    );
+  }
+
+  /// Flag-gated hook to record login terms consent (`POST /api/v1/me/consents`).
+  /// Disabled by default until backend confirms exact `displayedScope` wording.
+  Future<void> recordTermsConsent({required String displayedScope}) async {
+    final config = ref.read(appConfigProvider);
+    if (!config.enableLoginTermsConsent || !config.apiMode.isRemote) return;
+    final repo = ref.read(profileRepositoryProvider);
+    if (repo is RemoteProfileRepository) {
+      await repo.recordConsent(displayedScope: displayedScope);
+    }
   }
 
   Future<bool> saveOnboardingProfile({

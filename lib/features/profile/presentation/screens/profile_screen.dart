@@ -2,18 +2,40 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../app/config/app_config.dart';
 import '../../../../app/router/route_names.dart';
 import '../../../../design_system/motion/motion.dart';
+import '../../../../design_system/tokens/app_colors.dart';
 import '../../../authentication/presentation/controllers/auth_controller.dart';
 import '../controllers/profile_controller.dart';
 
 /// MagicPath `Frame15Profile` / Stitch `15 · Profile` screen for `newDesign`.
-class ProfileScreen extends ConsumerWidget {
+class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final profile = ref.watch(profileControllerProvider).profile;
+  ConsumerState<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends ConsumerState<ProfileScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final isRemote = ref.read(apiModeProvider).isRemote;
+      final hasProfile = ref.read(profileControllerProvider).profile != null;
+      if (isRemote && !hasProfile) {
+        ref.read(profileControllerProvider.notifier).loadMe();
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final profileState = ref.watch(profileControllerProvider);
+    final isRemote = ref.watch(apiModeProvider).isRemote;
+    final profile = profileState.profile;
     final rawName = (profile?.name ?? '').trim();
     final fullName = rawName.isEmpty ? 'Ananya Krishnan' : rawName;
     final nameParts = fullName.split(RegExp(r'\s+'));
@@ -104,6 +126,19 @@ class ProfileScreen extends ConsumerWidget {
                 color: Color(0xFF4D566A),
               ),
             ),
+            if (isRemote && profileState.errorMessage != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                profileState.errorMessage!,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                  color: AppColors.errorInk,
+                ),
+              ),
+            ],
             const SizedBox(height: 18),
             const Divider(height: 1, thickness: 1, color: Color(0xFFDEDFD8)),
             Padding(

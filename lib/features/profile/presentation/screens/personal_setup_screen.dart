@@ -2,10 +2,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../app/config/app_config.dart';
 import '../../../../app/router/route_names.dart';
+import '../../../../core/network/api_result.dart';
 import '../../../../design_system/tokens/app_colors.dart';
 import '../../../../ui/components/tudio_navigation_bars.dart';
 import '../../../../ui/components/tudio_setup_content_entrance.dart';
+import '../../data/repositories/remote_reference_repository.dart';
+import '../../domain/entities/reference_entities.dart';
 import '../controllers/personal_setup_controller.dart';
 
 /// MagicPath `Frame03PersonalSetup` / Stitch `03 · Personal Setup` screen
@@ -21,6 +25,7 @@ class PersonalSetupScreen extends ConsumerStatefulWidget {
 class _PersonalSetupScreenState extends ConsumerState<PersonalSetupScreen> {
   late final TextEditingController _nameController;
   bool _showValidationErrors = false;
+  List<ReferenceDistrict> _remoteDistricts = const <ReferenceDistrict>[];
 
   @override
   void initState() {
@@ -28,6 +33,17 @@ class _PersonalSetupScreenState extends ConsumerState<PersonalSetupScreen> {
     _nameController = TextEditingController(
       text: ref.read(personalSetupProvider).name,
     );
+    if (ref.read(apiModeProvider).isRemote) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _loadDistricts());
+    }
+  }
+
+  Future<void> _loadDistricts() async {
+    final res = await ref.read(referenceRepositoryProvider).fetchDistricts();
+    if (!mounted) return;
+    if (res is ApiSuccess<List<ReferenceDistrict>> && res.data.isNotEmpty) {
+      setState(() => _remoteDistricts = res.data);
+    }
   }
 
   @override
@@ -54,7 +70,20 @@ class _PersonalSetupScreenState extends ConsumerState<PersonalSetupScreen> {
   }
 
   Future<void> _pickDistrict(String? current) async {
-    final selected = await showModalBottomSheet<String>(
+    final options = _remoteDistricts.isNotEmpty
+        ? _remoteDistricts
+        : keralaDistricts
+              .map(
+                (name) => ReferenceDistrict(
+                  id: '',
+                  code: name.substring(0, 3).toUpperCase(),
+                  nameEn: name,
+                  nameMl: name,
+                ),
+              )
+              .toList(growable: false);
+
+    final selected = await showModalBottomSheet<ReferenceDistrict>(
       context: context,
       backgroundColor: const Color(0xFFFFFDF4),
       shape: const RoundedRectangleBorder(
@@ -78,13 +107,13 @@ class _PersonalSetupScreenState extends ConsumerState<PersonalSetupScreen> {
             Flexible(
               child: ListView.builder(
                 shrinkWrap: true,
-                itemCount: keralaDistricts.length,
+                itemCount: options.length,
                 itemBuilder: (_, index) {
-                  final district = keralaDistricts[index];
-                  final isCurrent = district == current;
+                  final district = options[index];
+                  final isCurrent = district.nameEn == current;
                   return ListTile(
                     title: Text(
-                      district,
+                      district.nameEn,
                       style: TextStyle(
                         fontFamily: 'Inter',
                         fontWeight: isCurrent
@@ -108,7 +137,12 @@ class _PersonalSetupScreenState extends ConsumerState<PersonalSetupScreen> {
       ),
     );
     if (selected != null && mounted) {
-      ref.read(personalSetupProvider.notifier).setDistrict(selected);
+      ref
+          .read(personalSetupProvider.notifier)
+          .setDistrict(
+            selected.nameEn,
+            districtId: selected.id.isEmpty ? null : selected.id,
+          );
     }
   }
 
