@@ -51,6 +51,11 @@
 - `flutter test`: **Passed** (`165 / 165` tests passed — local fixture/unit/widget evidence only).
 - `flutter run -d chrome`: **Verified** (launched and connected in debug mode on Chrome after `flutter create --platforms=web .`).
 
+## Staging Backend Integration — Phase 1 (2026-12-31)
+- **Status**: Code, verbatim JSON fixtures, and unit/contract tests written; **NOT YET EXECUTED by agent** (Windows sandbox cannot run `flutter`/`dart`/`adb`).
+- **Pending local commands**: `flutter pub get`, `dart format .`, `flutter analyze`, `flutter test`.
+- **Test level**: Contract/unit tests use fake `HttpClientAdapter` + verbatim fixtures from `docs/flutter_developer_api_guide.md` (zero real network calls). Real staging integration and device verification remain open.
+
 ## Unexecuted / Blocked Gates
 - **Android APK debug build**: Previously failed on `:shared_preferences_android:compileDebugKotlin` due to Windows Kotlin incremental cache lock.
 - **iOS Build**: Not run (Windows host; macOS + Xcode required).
