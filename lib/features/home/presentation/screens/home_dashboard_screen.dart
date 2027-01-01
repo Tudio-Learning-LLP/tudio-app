@@ -56,12 +56,10 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
           ? null
           : () => SubjectDetailScreen(
               subject: subject,
-              onMockTestsTap: () => router.push(
-                '/subjects/${subject.slug}/chapters/1/mock-test',
-              ),
-              onRevisionMockTestsTap: () => router.push(
-                '/subjects/${subject.slug}/chapters/1/mock-test',
-              ),
+              onMockTestsTap: () =>
+                  router.push('/subjects/${subject.slug}/chapters/1/mock-test'),
+              onRevisionMockTestsTap: () =>
+                  router.push('/subjects/${subject.slug}/chapters/1/mock-test'),
             ),
     );
   }
