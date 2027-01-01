@@ -1,0 +1,14 @@
+{
+  "currentDeviceSessionId": "uuid",
+  "devices": [
+    {
+      "id": "uuid",
+      "deviceIdentifier": "android-device-unique-id",
+      "deviceName": "Samsung Galaxy A54",
+      "platform": "android",
+      "appVersion": "1.0.0",
+      "lastSeenAt": "2026-12-31T10:00:00.000Z",
+      "createdAt": "2026-12-01T08:00:00.000Z"
+    }
+  ]
+}

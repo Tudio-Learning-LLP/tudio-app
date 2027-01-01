@@ -1,0 +1,19 @@
+{
+  "id": "uuid",
+  "phoneE164": "+919876543210",
+  "status": "ACTIVE",
+  "profile": {
+    "fullName": "Ananya Nair",
+    "districtId": "uuid",
+    "schoolId": "uuid",
+    "schoolNameFreeText": null,
+    "classLevelId": "uuid",
+    "dateOfBirth": "2011-05-14",
+    "gender": "FEMALE",
+    "preferredLanguage": "ML",
+    "interests": ["Science", "Space", "Sports"],
+    "onboardingCompleted": true,
+    "classLevel": { "id": "uuid", "code": "CLASS_10", "grade": 10, "nameEn": "Class 10 (SSLC)", "nameMl": "ക്ലാസ് 10" }
+  },
+  "entitlements": []
+}

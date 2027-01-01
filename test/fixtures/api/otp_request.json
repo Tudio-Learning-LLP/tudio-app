@@ -1,0 +1,5 @@
+{
+  "challengeId": "uuid",
+  "expiresInSeconds": 300,
+  "resendAfterSeconds": 60
+}

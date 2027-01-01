@@ -1,0 +1,12 @@
+[
+  {
+    "id": "uuid",
+    "syllabusId": "uuid",
+    "code": "CLASS_10",
+    "grade": 10,
+    "nameEn": "Class 10 (SSLC)",
+    "nameMl": "ക്ലാസ് 10",
+    "isLaunched": true,
+    "hasStreams": false
+  }
+]

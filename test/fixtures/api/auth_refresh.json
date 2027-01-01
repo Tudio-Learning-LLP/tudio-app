@@ -1,0 +1,5 @@
+{
+  "accessToken": "eyJhbGciOi...",
+  "refreshToken": "new-rotated-refresh-token",
+  "expiresInSeconds": 900
+}
