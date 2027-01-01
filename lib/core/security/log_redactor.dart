@@ -10,19 +10,57 @@ abstract final class LogRedactor {
     'refresh_token',
     'accesstoken',
     'refreshtoken',
+    'mediatoken',
+    'media_token',
+    'downloadtoken',
+    'download_token',
+    'fcmtoken',
+    'fcm_token',
+    'receipttoken',
+    'receipt_token',
+    'prooftoken',
+    'proof_token',
+    'x-deletion-proof-token',
     'otp',
+    'otpcode',
+    'otp_code',
+    'code',
     'pin',
     'password',
     'secret',
     'phone',
     'phone_number',
     'phonenumber',
+    'phonee164',
+    'guardianphone',
+    'guardian_phone',
     'mobile',
     'signed_url',
     'signedurl',
+    'streamurl',
+    'stream_url',
+    'downloadurl',
+    'download_url',
     'license_key',
     'licensekey',
   };
+
+  /// Masks a phone number for safe debug diagnostics (keeps last 2 digits).
+  static String maskPhone(String phone) {
+    final trimmed = phone.trim();
+    if (trimmed.length <= 2) return redactedValue;
+    return '***${trimmed.substring(trimmed.length - 2)}';
+  }
+
+  /// Strips query parameter values from paths when logging requests.
+  static String redactUriPath(String path) {
+    final uri = Uri.tryParse(path);
+    if (uri == null || uri.queryParameters.isEmpty) return path;
+    final redactedParams = uri.queryParameters.map(
+      (k, v) => MapEntry(k, isSensitiveKey(k) ? redactedValue : v),
+    );
+    return uri.replace(queryParameters: redactedParams).toString();
+  }
 
   static bool isSensitiveKey(String key) {
     final normalized = key.trim().toLowerCase();
