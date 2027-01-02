@@ -2,13 +2,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../app/config/app_config.dart';
 import '../../../../app/router/route_names.dart';
+import '../../../../core/config/app_bootstrap_repository.dart';
 import '../../../../ui/components/animated_verify_illustration_b.dart';
 import '../../../../ui/components/tudio_navigation_bars.dart';
 import '../../../../ui/components/tudio_otp_digit_boxes.dart';
 import '../../../../ui/components/tudio_setup_content_entrance.dart';
 import '../../../../ui/tokens/tudio_colors.dart';
 import '../../../../ui/typography/tudio_typography.dart';
+import '../../../profile/presentation/controllers/profile_controller.dart';
+import '../../data/repositories/remote_auth_repository.dart';
 import '../../domain/entities/auth_entities.dart';
 import '../controllers/auth_controller.dart';
 
@@ -36,6 +40,22 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
         .read(authControllerProvider.notifier)
         .verifyOtp(_otpController.text);
     if (ok && mounted) {
+      final config = ref.read(appConfigProvider);
+      final repo = ref.read(authRepositoryProvider);
+      if (config.enableLoginTermsConsent &&
+          repo is RemoteAuthRepository &&
+          repo.lastVerifyIsNewUser) {
+        final policyVersion = ref
+            .read(appBootstrapConfigProvider)
+            .policyVersion;
+        await ref
+            .read(profileControllerProvider.notifier)
+            .recordTermsConsent(
+              displayedScope:
+                  'I agree to Tudio Terms of Service and Privacy Policy $policyVersion',
+            );
+      }
+      if (!mounted) return;
       final status = ref.read(authControllerProvider).status;
       if (status == AuthLifecycleStatus.ready) {
         context.go(RoutePaths.home);
@@ -55,13 +75,22 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
     }
   }
 
+  void _onChangeNumber() {
+    ref.read(authControllerProvider.notifier).clearPendingChallenge();
+    context.go(RoutePaths.login);
+  }
+
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authControllerProvider);
+    final otpFlow = authState.otpFlow;
     final phone = authState.pendingChallenge?.normalizedPhone.trim();
     final displayPhone = (phone != null && phone.isNotEmpty)
         ? phone
         : '+91 98470 12345';
+    final resendLabel = otpFlow.resendCountdownSeconds > 0
+        ? 'Resend OTP (${otpFlow.resendCountdownSeconds}s)'
+        : 'Resend OTP';
 
     return Scaffold(
       key: const ValueKey('v2-otp-screen'),
@@ -73,7 +102,7 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
               padding: const EdgeInsets.fromLTRB(22, 12, 22, 0),
               child: TudioBackTopBar(
                 title: 'Verify number',
-                onBack: () => context.go(RoutePaths.login),
+                onBack: _onChangeNumber,
               ),
             ),
             Expanded(
@@ -157,10 +186,13 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
                       ],
                       const SizedBox(height: 20),
                       TextButton(
-                        onPressed: authState.isSubmitting ? null : _onResend,
-                        child: const Text(
-                          'Resend OTP',
-                          style: TextStyle(
+                        onPressed:
+                            (authState.isSubmitting || !otpFlow.canResend)
+                            ? null
+                            : _onResend,
+                        child: Text(
+                          resendLabel,
+                          style: const TextStyle(
                             fontFamily: 'Inter',
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
@@ -169,7 +201,7 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
                         ),
                       ),
                       TextButton(
-                        onPressed: () => context.go(RoutePaths.login),
+                        onPressed: _onChangeNumber,
                         child: const Text(
                           'Change number',
                           style: TextStyle(

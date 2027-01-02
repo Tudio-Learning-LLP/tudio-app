@@ -39,16 +39,26 @@ class PersonalSetupState {
     this.gender,
     this.age = _defaultAge,
     this.district,
+    this.districtId,
     this.syllabus,
+    this.syllabusId,
     this.classLevel,
+    this.classLevelId,
+    this.preferredLanguage = 'ML',
+    this.interests = const <String>[],
   });
 
   final String name;
   final PersonalGender? gender;
   final int age;
   final String? district;
+  final String? districtId;
   final String? syllabus;
+  final String? syllabusId;
   final int? classLevel;
+  final String? classLevelId;
+  final String preferredLanguage;
+  final List<String> interests;
 
   bool get isValid =>
       name.trim().isNotEmpty && gender != null && district != null;
@@ -60,16 +70,27 @@ class PersonalSetupState {
     PersonalGender? gender,
     int? age,
     String? district,
+    String? districtId,
+    bool clearDistrictId = false,
     String? syllabus,
+    String? syllabusId,
     int? classLevel,
+    String? classLevelId,
+    String? preferredLanguage,
+    List<String>? interests,
   }) {
     return PersonalSetupState(
       name: name ?? this.name,
       gender: gender ?? this.gender,
       age: age ?? this.age,
       district: district ?? this.district,
+      districtId: clearDistrictId ? null : (districtId ?? this.districtId),
       syllabus: syllabus ?? this.syllabus,
+      syllabusId: syllabusId ?? this.syllabusId,
       classLevel: classLevel ?? this.classLevel,
+      classLevelId: classLevelId ?? this.classLevelId,
+      preferredLanguage: preferredLanguage ?? this.preferredLanguage,
+      interests: interests ?? this.interests,
     );
   }
 }
@@ -77,6 +98,7 @@ class PersonalSetupState {
 /// In-memory form-state notifier for "03 · Personal setup".
 ///
 /// Resets whenever the authenticated account or signed-out state changes.
+/// Step 1 data is intentionally NEVER persisted to disk.
 class PersonalSetupNotifier extends Notifier<PersonalSetupState> {
   @override
   PersonalSetupState build() {
@@ -101,16 +123,28 @@ class PersonalSetupNotifier extends Notifier<PersonalSetupState> {
     state = state.copyWith(age: value.clamp(_minAge, _maxAge));
   }
 
-  void setDistrict(String? value) {
-    state = state.copyWith(district: value);
+  void setDistrict(String? value, {String? districtId}) {
+    state = state.copyWith(
+      district: value,
+      districtId: districtId,
+      clearDistrictId: districtId == null || districtId.isEmpty,
+    );
   }
 
-  void setSyllabus(String value) {
-    state = state.copyWith(syllabus: value);
+  void setSyllabus(String value, {String? syllabusId}) {
+    state = state.copyWith(syllabus: value, syllabusId: syllabusId);
   }
 
-  void setClassLevel(int value) {
-    state = state.copyWith(classLevel: value);
+  void setClassLevel(int value, {String? classLevelId}) {
+    state = state.copyWith(classLevel: value, classLevelId: classLevelId);
+  }
+
+  void setPreferredLanguage(String value) {
+    state = state.copyWith(preferredLanguage: value);
+  }
+
+  void setInterests(List<String> value) {
+    state = state.copyWith(interests: List<String>.unmodifiable(value));
   }
 }
 

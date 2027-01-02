@@ -1,0 +1,9 @@
+{
+  "accessToken": "eyJhbGciOi...",
+  "refreshToken": "opaque-refresh-token-string",
+  "expiresInSeconds": 900,
+  "accountId": "uuid",
+  "deviceSessionId": "uuid",
+  "isNewUser": false,
+  "onboardingCompleted": true
+}

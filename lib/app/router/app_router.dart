@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/network/dio_client.dart';
 import '../../design_system/components/placeholder_screen.dart';
 import '../../design_system/motion/motion.dart';
 import '../../features/assessments/presentation/screens/test_attempt_screen.dart';
@@ -187,6 +188,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     featureFlagsProvider,
     (_, _) => refreshNotifier.refresh(),
   );
+  ref.listen<int>(sessionExpiredProvider, (prev, next) {
+    if (next > (prev ?? 0)) {
+      ref
+          .read(routeGuardStateProvider.notifier)
+          .setState(const RouteGuardState.initial());
+      refreshNotifier.refresh();
+    }
+  });
 
   RouteMetadata metaFor(String path) => AppRouteRegistry.findByPath(path)!;
 

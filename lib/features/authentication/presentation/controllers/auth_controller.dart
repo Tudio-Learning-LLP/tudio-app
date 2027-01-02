@@ -1,15 +1,23 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/config/app_config.dart';
 import '../../../../app/router/route_guards.dart';
 import '../../../../core/errors/app_exception.dart';
+import '../../../../core/network/dio_client.dart';
+import '../../../../core/security/device_identity.dart';
 import '../../../../core/security/session_coordinator.dart';
+import '../../../../core/security/token_store.dart';
 import '../../../../core/storage/local_database/local_outbox.dart';
 import '../../../../core/storage/secure_storage.dart';
 import '../../data/repositories/draft_auth_repository.dart';
+import '../../data/repositories/otp_error_mapper.dart';
+import '../../data/repositories/remote_auth_repository.dart';
 import '../../domain/entities/auth_entities.dart';
 import '../../domain/repositories/auth_repository.dart';
+import 'otp_state_machine.dart';
 
 @immutable
 class AuthState {
@@ -21,6 +29,7 @@ class AuthState {
     this.errorMessage,
     this.devices = const [],
     this.deletionReceipt,
+    this.otpFlow = const OtpFlowState(),
   });
 
   const AuthState.initial()
@@ -30,7 +39,8 @@ class AuthState {
       isSubmitting = false,
       errorMessage = null,
       devices = const [],
-      deletionReceipt = null;
+      deletionReceipt = null,
+      otpFlow = const OtpFlowState();
 
   final AuthLifecycleStatus status;
   final String? accountId;
@@ -39,6 +49,7 @@ class AuthState {
   final String? errorMessage;
   final List<RegisteredDevice> devices;
   final DeletionReceipt? deletionReceipt;
+  final OtpFlowState otpFlow;
 
   AuthState copyWith({
     AuthLifecycleStatus? status,
@@ -51,6 +62,7 @@ class AuthState {
     bool clearError = false,
     List<RegisteredDevice>? devices,
     DeletionReceipt? deletionReceipt,
+    OtpFlowState? otpFlow,
   }) {
     return AuthState(
       status: status ?? this.status,
@@ -62,12 +74,21 @@ class AuthState {
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
       devices: devices ?? this.devices,
       deletionReceipt: deletionReceipt ?? this.deletionReceipt,
+      otpFlow: otpFlow ?? this.otpFlow,
     );
   }
 }
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
   final config = ref.watch(appConfigProvider);
+  if (config.apiMode.isRemote) {
+    return RemoteAuthRepository(
+      apiClient: ref.watch(apiClientProvider),
+      refreshDio: ref.watch(refreshDioProvider),
+      tokenStore: ref.watch(tokenStoreProvider),
+      deviceIdentity: ref.watch(deviceIdentityServiceProvider),
+    );
+  }
   if (config.environment.isProduction) {
     throw StateError(
       'DraftAuthRepository must not be used in production builds.',
@@ -81,6 +102,10 @@ final localOutboxProvider = Provider<LocalOutbox>((ref) {
 });
 
 final sessionCoordinatorProvider = Provider<SessionCoordinator>((ref) {
+  final config = ref.watch(appConfigProvider);
+  if (config.apiMode.isRemote) {
+    return ref.watch(coreSessionCoordinatorProvider);
+  }
   final storage = ref.watch(secureStorageProvider);
   final repo = ref.watch(authRepositoryProvider);
 
@@ -102,9 +127,63 @@ final sessionCoordinatorProvider = Provider<SessionCoordinator>((ref) {
 });
 
 class AuthController extends Notifier<AuthState> {
+  Timer? _resendTimer;
+
   @override
   AuthState build() {
+    ref.onDispose(_cancelResendTimer);
     return const AuthState.initial();
+  }
+
+  void _cancelResendTimer() {
+    _resendTimer?.cancel();
+    _resendTimer = null;
+  }
+
+  void _startResendCountdown(int seconds) {
+    _cancelResendTimer();
+    if (seconds <= 0) {
+      state = state.copyWith(
+        otpFlow: state.otpFlow.copyWith(
+          status: OtpFlowStatus.codeSent,
+          resendCountdownSeconds: 0,
+          clearError: true,
+        ),
+      );
+      return;
+    }
+
+    state = state.copyWith(
+      otpFlow: OtpFlowState(
+        status: OtpFlowStatus.codeSent,
+        resendCountdownSeconds: seconds,
+      ),
+    );
+    _resendTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      final remaining = state.otpFlow.resendCountdownSeconds - 1;
+      if (remaining <= 0) {
+        timer.cancel();
+        _resendTimer = null;
+        state = state.copyWith(
+          otpFlow: state.otpFlow.copyWith(resendCountdownSeconds: 0),
+        );
+      } else {
+        state = state.copyWith(
+          otpFlow: state.otpFlow.copyWith(resendCountdownSeconds: remaining),
+        );
+      }
+    });
+  }
+
+  void clearPendingChallenge() {
+    _cancelResendTimer();
+    state = state.copyWith(
+      status: AuthLifecycleStatus.signedOut,
+      clearChallenge: true,
+      clearError: true,
+      isSubmitting: false,
+      otpFlow: const OtpFlowState(),
+    );
   }
 
   Future<bool> requestOtp(String rawPhone) async {
@@ -112,6 +191,10 @@ class AuthController extends Notifier<AuthState> {
     if (normalized == null) {
       state = state.copyWith(
         errorMessage: 'Enter a valid 10-digit mobile number.',
+        otpFlow: state.otpFlow.copyWith(
+          status: OtpFlowStatus.failure,
+          errorMessage: 'Enter a valid 10-digit mobile number.',
+        ),
       );
       return false;
     }
@@ -119,7 +202,14 @@ class AuthController extends Notifier<AuthState> {
     final coordinator = ref.read(sessionCoordinatorProvider);
     final startGen = coordinator.sessionGeneration;
 
-    state = state.copyWith(isSubmitting: true, clearError: true);
+    state = state.copyWith(
+      isSubmitting: true,
+      clearError: true,
+      otpFlow: state.otpFlow.copyWith(
+        status: OtpFlowStatus.sending,
+        clearError: true,
+      ),
+    );
     final result = await ref
         .read(authRepositoryProvider)
         .requestOtp(phoneNumber: normalized);
@@ -130,18 +220,30 @@ class AuthController extends Notifier<AuthState> {
 
     return result.when(
       success: (challenge) {
+        final now = DateTime.now().toUtc();
+        final resendSeconds = challenge.resendAvailableAtUtc
+            .difference(now)
+            .inSeconds
+            .clamp(0, 600);
         state = state.copyWith(
           status: AuthLifecycleStatus.challengePending,
           pendingChallenge: challenge,
           isSubmitting: false,
           clearError: true,
         );
+        _startResendCountdown(resendSeconds);
         return true;
       },
       failure: (err) {
+        final kind = OtpErrorMapper.mapException(err);
+        final msg = OtpErrorMapper.messageFor(kind, fallback: err.userMessage);
         state = state.copyWith(
           isSubmitting: false,
-          errorMessage: err.userMessage,
+          errorMessage: msg,
+          otpFlow: state.otpFlow.copyWith(
+            status: _flowStatusForError(kind),
+            errorMessage: msg,
+          ),
         );
         return false;
       },
@@ -158,7 +260,14 @@ class AuthController extends Notifier<AuthState> {
     final coordinator = ref.read(sessionCoordinatorProvider);
     final startGen = coordinator.sessionGeneration;
 
-    state = state.copyWith(isSubmitting: true, clearError: true);
+    state = state.copyWith(
+      isSubmitting: true,
+      clearError: true,
+      otpFlow: state.otpFlow.copyWith(
+        status: OtpFlowStatus.verifying,
+        clearError: true,
+      ),
+    );
     final result = await ref
         .read(authRepositoryProvider)
         .verifyOtp(
@@ -173,12 +282,19 @@ class AuthController extends Notifier<AuthState> {
 
     return result.when(
       success: (tokens) async {
-        final storage = ref.read(secureStorageProvider);
-        await storage.write(SecureStorageKeys.accessToken, tokens.accessToken);
-        await storage.write(
-          SecureStorageKeys.refreshToken,
-          tokens.refreshToken,
-        );
+        _cancelResendTimer();
+        final config = ref.read(appConfigProvider);
+        if (!config.apiMode.isRemote) {
+          final storage = ref.read(secureStorageProvider);
+          await storage.write(
+            SecureStorageKeys.accessToken,
+            tokens.accessToken,
+          );
+          await storage.write(
+            SecureStorageKeys.refreshToken,
+            tokens.refreshToken,
+          );
+        }
 
         final onboardingStatus = tokens.onboardingCompleted
             ? OnboardingStatus.completed
@@ -202,17 +318,37 @@ class AuthController extends Notifier<AuthState> {
           clearChallenge: true,
           isSubmitting: false,
           clearError: true,
+          otpFlow: const OtpFlowState(),
         );
         return true;
       },
       failure: (err) {
+        final kind = OtpErrorMapper.mapException(err);
+        final msg = OtpErrorMapper.messageFor(kind, fallback: err.userMessage);
         state = state.copyWith(
           isSubmitting: false,
-          errorMessage: err.userMessage,
+          errorMessage: msg,
+          otpFlow: state.otpFlow.copyWith(
+            status: _flowStatusForError(kind),
+            errorMessage: msg,
+          ),
         );
         return false;
       },
     );
+  }
+
+  OtpFlowStatus _flowStatusForError(OtpErrorKind kind) {
+    return switch (kind) {
+      OtpErrorKind.wrongCode => OtpFlowStatus.wrongCode,
+      OtpErrorKind.expired => OtpFlowStatus.expired,
+      OtpErrorKind.locked => OtpFlowStatus.locked,
+      OtpErrorKind.rateLimited => OtpFlowStatus.rateLimited,
+      OtpErrorKind.offline => OtpFlowStatus.offline,
+      OtpErrorKind.timeout ||
+      OtpErrorKind.validation ||
+      OtpErrorKind.failure => OtpFlowStatus.failure,
+    };
   }
 
   Future<void> loadDevices() async {
@@ -291,10 +427,17 @@ class AuthController extends Notifier<AuthState> {
 
   Future<void> logout() async {
     final currentAccount = state.accountId;
+    _cancelResendTimer();
     state = state.copyWith(status: AuthLifecycleStatus.signingOut);
-    await _clearLocalSessionAndAccountData(currentAccount);
-    await ref.read(authRepositoryProvider).logout();
-    state = const AuthState.initial();
+    try {
+      // Send POST /auth/logout with Bearer header (no body) before clearing.
+      await ref.read(authRepositoryProvider).logout();
+    } catch (_) {
+      // Always clear local session even if remote logout fails.
+    } finally {
+      await _clearLocalSessionAndAccountData(currentAccount);
+      state = const AuthState.initial();
+    }
   }
 
   Future<void> _clearLocalSessionAndAccountData(String? accountId) async {

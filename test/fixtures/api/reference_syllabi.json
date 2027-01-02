@@ -1,0 +1,19 @@
+[
+  {
+    "id": "uuid",
+    "code": "KERALA_SCERT",
+    "nameEn": "Kerala State Syllabus (SCERT)",
+    "nameMl": "കേരള സ്റ്റേറ്റ് സിലബസ്",
+    "classes": [
+      {
+        "id": "uuid",
+        "code": "CLASS_10",
+        "grade": 10,
+        "nameEn": "Class 10 (SSLC)",
+        "nameMl": "ക്ലാസ് 10",
+        "isLaunched": true,
+        "hasStreams": false
+      }
+    ]
+  }
+]

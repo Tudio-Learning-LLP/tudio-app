@@ -1,12 +1,15 @@
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart'
     show FilteringTextInputFormatter, LengthLimitingTextInputFormatter;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../app/router/route_names.dart';
+import '../../../../core/config/app_bootstrap_repository.dart';
 import '../../../../design_system/responsive/responsive.dart';
 import '../../../../ui/tokens/tudio_colors.dart';
 import '../../../../ui/typography/tudio_typography.dart';
@@ -175,11 +178,40 @@ class PhoneLoginScreen extends ConsumerStatefulWidget {
 
 class _PhoneLoginScreenState extends ConsumerState<PhoneLoginScreen> {
   final TextEditingController _phoneController = TextEditingController();
+  late final TapGestureRecognizer _termsRecognizer;
+  late final TapGestureRecognizer _privacyRecognizer;
+
+  @override
+  void initState() {
+    super.initState();
+    _termsRecognizer = TapGestureRecognizer()..onTap = _openTerms;
+    _privacyRecognizer = TapGestureRecognizer()..onTap = _openPrivacy;
+  }
 
   @override
   void dispose() {
     _phoneController.dispose();
+    _termsRecognizer.dispose();
+    _privacyRecognizer.dispose();
     super.dispose();
+  }
+
+  Future<void> _openLegalUrl(String rawUrl) async {
+    final trimmed = rawUrl.trim();
+    if (trimmed.isEmpty) return;
+    final uri = Uri.tryParse(trimmed);
+    if (uri == null || !uri.hasScheme) return;
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
+
+  void _openTerms() {
+    final legal = ref.read(appBootstrapConfigProvider).legal;
+    _openLegalUrl(legal.termsUrl);
+  }
+
+  void _openPrivacy() {
+    final legal = ref.read(appBootstrapConfigProvider).legal;
+    _openLegalUrl(legal.privacyPolicyUrl);
   }
 
   Future<void> _onSendOtp() async {
@@ -423,11 +455,25 @@ class _PhoneLoginScreenState extends ConsumerState<PhoneLoginScreen> {
                           ),
                         ),
                         SizedBox(height: plan.gapCtaToTerms),
-                        const Text(
-                          'By continuing, you agree to the Terms of Service\nand Privacy Policy.',
-                          key: ValueKey('v2-login-terms'),
+                        Text.rich(
+                          TextSpan(
+                            text: 'By continuing, you agree to the ',
+                            children: [
+                              TextSpan(
+                                text: 'Terms of Service',
+                                recognizer: _termsRecognizer,
+                              ),
+                              const TextSpan(text: '\nand '),
+                              TextSpan(
+                                text: 'Privacy Policy',
+                                recognizer: _privacyRecognizer,
+                              ),
+                              const TextSpan(text: '.'),
+                            ],
+                          ),
+                          key: const ValueKey('v2-login-terms'),
                           textAlign: TextAlign.center,
-                          style: TextStyle(
+                          style: const TextStyle(
                             fontFamily: 'Inter',
                             fontSize: 11,
                             fontWeight: FontWeight.w500,

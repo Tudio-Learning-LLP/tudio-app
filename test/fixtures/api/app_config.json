@@ -1,0 +1,25 @@
+{
+  "environment": "staging",
+  "releaseId": "2026.12.31",
+  "timezone": "Asia/Kolkata",
+  "minSupportedVersion": "1.0.0",
+  "latestVersion": "1.0.0",
+  "maintenanceMode": false,
+  "forceUpdate": false,
+  "policyVersion": "v1",
+  "featureFlags": {
+    "gkEnabled": true,
+    "feedbackEnabled": true,
+    "sharingEnabled": true,
+    "billingEnabled": true,
+    "fcmEnabled": false,
+    "offlineProtectedIssuanceEnabled": false
+  },
+  "legal": {
+    "privacyPolicyUrl": "https://admin-stg.tudiolearning.com/privacy",
+    "termsUrl": "https://admin-stg.tudiolearning.com/terms",
+    "supportUrl": "https://admin-stg.tudiolearning.com/support",
+    "accountDeletionUrl": "https://admin-stg.tudiolearning.com/account-deletion",
+    "supportEmail": "support@tudiolearning.com"
+  }
+}

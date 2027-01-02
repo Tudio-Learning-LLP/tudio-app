@@ -2,26 +2,131 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../app/config/app_config.dart';
 import '../../../../app/router/route_guards.dart';
 import '../../../../app/router/route_names.dart';
+import '../../../../design_system/tokens/app_colors.dart';
 import '../../../../ui/components/tudio_navigation_bars.dart';
 import '../../../../ui/components/tudio_setup_content_entrance.dart';
+import '../../data/repositories/remote_reference_repository.dart';
+import '../../domain/entities/reference_entities.dart';
 import '../controllers/personal_setup_controller.dart';
+import '../controllers/profile_controller.dart';
 
 /// MagicPath `Frame04AcademicSetup` / Stitch `04 · Academic Setup` screen
 /// for the `newDesign` variant.
-class AcademicSetupScreen extends ConsumerWidget {
+class AcademicSetupScreen extends ConsumerStatefulWidget {
   const AcademicSetupScreen({super.key});
 
-  void _onBack(BuildContext context) {
-    if (context.canPop()) {
-      context.pop();
-    } else {
-      context.go(RoutePaths.onboardingGender);
+  @override
+  ConsumerState<AcademicSetupScreen> createState() =>
+      _AcademicSetupScreenState();
+}
+
+class _AcademicSetupScreenState extends ConsumerState<AcademicSetupScreen> {
+  List<ReferenceSyllabus> _remoteSyllabi = const <ReferenceSyllabus>[];
+  List<ReferenceClassLevel> _remoteClasses = const <ReferenceClassLevel>[];
+  bool _loadingReference = false;
+  String? _referenceError;
+
+  @override
+  void initState() {
+    super.initState();
+    if (ref.read(apiModeProvider).isRemote) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _loadReferenceData());
     }
   }
 
-  void _onStartLearning(BuildContext context, WidgetRef ref) {
+  Future<void> _loadReferenceData() async {
+    setState(() {
+      _loadingReference = true;
+      _referenceError = null;
+    });
+    final repo = ref.read(referenceRepositoryProvider);
+    final syllabiRes = await repo.fetchSyllabi();
+    final classesRes = await repo.fetchClasses();
+    if (!mounted) return;
+
+    String? error;
+    final syllabi = syllabiRes.when(
+      success: (list) => list,
+      failure: (err) {
+        error = err.userMessage;
+        return const <ReferenceSyllabus>[];
+      },
+    );
+    final classes = classesRes.when(
+      success: (list) =>
+          list.where((c) => c.isLaunched).toList(growable: false),
+      failure: (err) {
+        error ??= err.userMessage;
+        return const <ReferenceClassLevel>[];
+      },
+    );
+
+    final setupController = ref.read(personalSetupProvider.notifier);
+    final currentSetup = ref.read(personalSetupProvider);
+    if (syllabi.isNotEmpty && currentSetup.syllabusId == null) {
+      final first = syllabi.first;
+      setupController.setSyllabus(first.code, syllabusId: first.id);
+    }
+    if (classes.isNotEmpty && currentSetup.classLevelId == null) {
+      final preferred = classes.firstWhere(
+        (c) => c.grade == (currentSetup.classLevel ?? 10),
+        orElse: () => classes.first,
+      );
+      setupController.setClassLevel(
+        preferred.grade,
+        classLevelId: preferred.id,
+      );
+    }
+
+    setState(() {
+      _remoteSyllabi = syllabi;
+      _remoteClasses = classes;
+      _loadingReference = false;
+      _referenceError = error;
+    });
+  }
+
+  void _onBack() {
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go(RoutePaths.otpVerification);
+    }
+  }
+
+  Future<void> _onStartLearning() async {
+    final config = ref.read(appConfigProvider);
+    final setupState = ref.read(personalSetupProvider);
+
+    if (config.apiMode.isRemote) {
+      final resolvedClassLevelId =
+          setupState.classLevelId ??
+          _remoteClasses
+              .where((c) => c.grade == (setupState.classLevel ?? 10))
+              .map((c) => c.id)
+              .firstOrNull;
+      if (resolvedClassLevelId == null || resolvedClassLevelId.isEmpty) {
+        setState(
+          () => _referenceError = 'Unable to load classes. Please try again.',
+        );
+        return;
+      }
+
+      final ok = await ref
+          .read(profileControllerProvider.notifier)
+          .submitOnboarding(
+            setup: setupState,
+            classLevelId: resolvedClassLevelId,
+          );
+      if (ok && mounted) {
+        context.go(RoutePaths.home);
+      }
+      return;
+    }
+
     final currentGuard = ref.read(routeGuardStateProvider);
     ref
         .read(routeGuardStateProvider.notifier)
@@ -36,11 +141,14 @@ class AcademicSetupScreen extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final setupState = ref.watch(personalSetupProvider);
+    final profileState = ref.watch(profileControllerProvider);
+    final isRemote = ref.watch(apiModeProvider).isRemote;
     final controller = ref.read(personalSetupProvider.notifier);
     final selectedSyllabus = setupState.syllabus ?? syllabusKerala;
     final selectedClass = setupState.classLevel ?? 10;
+    final isSubmitting = profileState.isLoading;
 
     return Scaffold(
       key: const ValueKey('v2-academic-setup-screen'),
@@ -55,7 +163,7 @@ class AcademicSetupScreen extends ConsumerWidget {
                   TudioBackTopBar(
                     title: 'Set up your profile',
                     trailingBadge: 'STEP 2 / 2',
-                    onBack: () => _onBack(context),
+                    onBack: _onBack,
                   ),
                   const SizedBox(height: 15),
                   Row(
@@ -176,19 +284,37 @@ class AcademicSetupScreen extends ConsumerWidget {
                         ),
                       ),
                       const SizedBox(height: 10),
-                      _SyllabusOptionCard(
-                        title: 'Kerala State Syllabus',
-                        subtitle: 'SCERT · English & Malayalam medium',
-                        isSelected: selectedSyllabus == syllabusKerala,
-                        onTap: () => controller.setSyllabus(syllabusKerala),
-                      ),
-                      const SizedBox(height: 10),
-                      _SyllabusOptionCard(
-                        title: 'Tamil Nadu State Board',
-                        subtitle: 'Samacheer Kalvi · Tamil & English Medium',
-                        isSelected: selectedSyllabus == syllabusTamilNadu,
-                        onTap: () => controller.setSyllabus(syllabusTamilNadu),
-                      ),
+                      if (isRemote && _remoteSyllabi.isNotEmpty)
+                        for (final s in _remoteSyllabi) ...[
+                          _SyllabusOptionCard(
+                            title: s.nameEn,
+                            subtitle: s.nameMl,
+                            isSelected:
+                                setupState.syllabusId == s.id ||
+                                selectedSyllabus == s.code,
+                            onTap: () => controller.setSyllabus(
+                              s.code,
+                              syllabusId: s.id,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                        ]
+                      else ...[
+                        _SyllabusOptionCard(
+                          title: 'Kerala State Syllabus',
+                          subtitle: 'SCERT · English & Malayalam medium',
+                          isSelected: selectedSyllabus == syllabusKerala,
+                          onTap: () => controller.setSyllabus(syllabusKerala),
+                        ),
+                        const SizedBox(height: 10),
+                        _SyllabusOptionCard(
+                          title: 'Tamil Nadu State Board',
+                          subtitle: 'Samacheer Kalvi · Tamil & English Medium',
+                          isSelected: selectedSyllabus == syllabusTamilNadu,
+                          onTap: () =>
+                              controller.setSyllabus(syllabusTamilNadu),
+                        ),
+                      ],
                       const SizedBox(height: 22),
                       const Text(
                         'Select your class',
@@ -200,47 +326,89 @@ class AcademicSetupScreen extends ConsumerWidget {
                         ),
                       ),
                       const SizedBox(height: 12),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          for (final level in [8, 9, 10])
-                            Expanded(
-                              child: Padding(
-                                padding: EdgeInsets.only(
-                                  right: level == 10 ? 0 : 10,
-                                ),
+                      if (isRemote && _loadingReference)
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 16),
+                          child: Center(child: CircularProgressIndicator()),
+                        )
+                      else if (isRemote && _remoteClasses.isNotEmpty)
+                        Wrap(
+                          spacing: 10,
+                          runSpacing: 10,
+                          children: [
+                            for (final cls in _remoteClasses)
+                              SizedBox(
+                                width: 110,
                                 child: _ClassTile(
-                                  classNumber: level,
-                                  isSelected: selectedClass == level,
-                                  onTap: () => controller.setClassLevel(level),
+                                  classNumber: cls.grade,
+                                  isSelected:
+                                      setupState.classLevelId == cls.id ||
+                                      selectedClass == cls.grade,
+                                  onTap: () => controller.setClassLevel(
+                                    cls.grade,
+                                    classLevelId: cls.id,
+                                  ),
                                 ),
                               ),
+                          ],
+                        )
+                      else ...[
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            for (final level in [8, 9, 10])
+                              Expanded(
+                                child: Padding(
+                                  padding: EdgeInsets.only(
+                                    right: level == 10 ? 0 : 10,
+                                  ),
+                                  child: _ClassTile(
+                                    classNumber: level,
+                                    isSelected: selectedClass == level,
+                                    onTap: () =>
+                                        controller.setClassLevel(level),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            SizedBox(
+                              width: 110,
+                              child: _ClassTile(
+                                classNumber: 11,
+                                isSelected: selectedClass == 11,
+                                onTap: () => controller.setClassLevel(11),
+                              ),
                             ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          SizedBox(
-                            width: 110,
-                            child: _ClassTile(
-                              classNumber: 11,
-                              isSelected: selectedClass == 11,
-                              onTap: () => controller.setClassLevel(11),
+                            const SizedBox(width: 10),
+                            SizedBox(
+                              width: 110,
+                              child: _ClassTile(
+                                classNumber: 12,
+                                isSelected: selectedClass == 12,
+                                onTap: () => controller.setClassLevel(12),
+                              ),
                             ),
+                          ],
+                        ),
+                      ],
+                      if (_referenceError != null ||
+                          profileState.errorMessage != null) ...[
+                        const SizedBox(height: 14),
+                        Text(
+                          profileState.errorMessage ?? _referenceError!,
+                          style: const TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.errorInk,
                           ),
-                          const SizedBox(width: 10),
-                          SizedBox(
-                            width: 110,
-                            child: _ClassTile(
-                              classNumber: 12,
-                              isSelected: selectedClass == 12,
-                              onTap: () => controller.setClassLevel(12),
-                            ),
-                          ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -256,22 +424,22 @@ class AcademicSetupScreen extends ConsumerWidget {
                   borderRadius: BorderRadius.circular(27),
                   child: InkWell(
                     borderRadius: BorderRadius.circular(27),
-                    onTap: () => _onStartLearning(context, ref),
-                    child: const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 20),
+                    onTap: isSubmitting ? null : _onStartLearning,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
                       child: Stack(
                         alignment: Alignment.center,
                         children: [
                           Text(
-                            'Start learning',
-                            style: TextStyle(
+                            isSubmitting ? 'Saving...' : 'Start learning',
+                            style: const TextStyle(
                               fontFamily: 'Inter',
                               fontSize: 15,
                               fontWeight: FontWeight.w700,
                               color: Color(0xFF101323),
                             ),
                           ),
-                          Align(
+                          const Align(
                             alignment: Alignment.centerRight,
                             child: Icon(
                               Icons.arrow_forward,

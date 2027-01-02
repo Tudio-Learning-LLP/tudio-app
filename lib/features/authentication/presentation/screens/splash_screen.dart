@@ -1,7 +1,10 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../app/config/app_config.dart';
 import '../../../../app/router/route_names.dart';
+import '../../../../core/config/bootstrap_controller.dart';
 import '../../../../design_system/tokens/app_colors.dart';
 import '../../../../design_system/tokens/app_gradients.dart';
 import '../../../../design_system/tokens/app_spacing.dart';
@@ -33,11 +36,60 @@ class _SplashScreenState extends State<SplashScreen>
   AnimationController? _controller;
   bool _didPrecache = false;
   bool _didNavigate = false;
+  bool _didStartBootstrap = false;
+  Future<BootstrapOutcome>? _bootstrapFuture;
+  BootstrapOutcome? _blockingOutcome;
 
-  void _navigateNext() {
+  ProviderContainer? _maybeContainer() {
+    try {
+      return ProviderScope.containerOf(context, listen: false);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  void _ensureBootstrapStarted() {
+    if (_didStartBootstrap) return;
+    final container = _maybeContainer();
+    if (container == null) return;
+    final config = container.read(appConfigProvider);
+    if (!config.apiMode.isRemote) return;
+    _didStartBootstrap = true;
+    _bootstrapFuture = container
+        .read(bootstrapControllerProvider.notifier)
+        .run();
+  }
+
+  Future<void> _navigateNext() async {
     if (!mounted || _didNavigate) return;
     final router = GoRouter.maybeOf(context);
     if (router == null) return;
+
+    final pendingBootstrap = _bootstrapFuture;
+    if (pendingBootstrap != null) {
+      final outcome = await pendingBootstrap;
+      if (!mounted || _didNavigate) return;
+      switch (outcome) {
+        case BootstrapOutcome.learn:
+          _didNavigate = true;
+          router.go(RoutePaths.home);
+          return;
+        case BootstrapOutcome.onboarding:
+          _didNavigate = true;
+          router.go(RoutePaths.onboardingGender);
+          return;
+        case BootstrapOutcome.maintenance:
+        case BootstrapOutcome.forceUpdate:
+          setState(() => _blockingOutcome = outcome);
+          return;
+        case BootstrapOutcome.login:
+        case BootstrapOutcome.loading:
+          _didNavigate = true;
+          router.go(RoutePaths.login);
+          return;
+      }
+    }
+
     _didNavigate = true;
     router.go(RoutePaths.login);
   }
@@ -45,6 +97,7 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _ensureBootstrapStarted();
     if (!_didPrecache) {
       _didPrecache = true;
       precacheImage(
@@ -212,6 +265,40 @@ class _SplashScreenState extends State<SplashScreen>
                   ),
                 ),
               ),
+              if (_blockingOutcome == BootstrapOutcome.maintenance ||
+                  _blockingOutcome == BootstrapOutcome.forceUpdate)
+                Positioned.fill(
+                  child: ColoredBox(
+                    color: AppColors.surfaceCanvas,
+                    child: Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(AppSpacing.s24),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              _blockingOutcome == BootstrapOutcome.maintenance
+                                  ? 'Under maintenance'
+                                  : 'Update required',
+                              textAlign: TextAlign.center,
+                              style: AppTypography.headingSection,
+                            ),
+                            const SizedBox(height: AppSpacing.s12),
+                            Text(
+                              _blockingOutcome == BootstrapOutcome.maintenance
+                                  ? 'Tudio is temporarily unavailable. Please check back soon.'
+                                  : 'Please update Tudio to the latest version to continue.',
+                              textAlign: TextAlign.center,
+                              style: AppTypography.bodyDefault.copyWith(
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
             ],
           ),
         ),

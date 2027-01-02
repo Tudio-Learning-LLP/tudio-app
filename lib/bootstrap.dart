@@ -7,6 +7,9 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app/app.dart';
 import 'app/config/app_config.dart';
+import 'app/router/route_guards.dart';
+import 'core/config/bootstrap_controller.dart';
+import 'features/profile/presentation/controllers/profile_controller.dart';
 
 /// Ordered application initialization with global error handling and a safe
 /// startup failure fallback widget if critical configuration fails.
@@ -35,7 +38,27 @@ Future<void> bootstrap() async {
 
         runApp(
           ProviderScope(
-            overrides: [appConfigProvider.overrideWithValue(config)],
+            overrides: [
+              appConfigProvider.overrideWithValue(config),
+              bootstrapSessionCheckerProvider.overrideWith((ref) {
+                return () async {
+                  final ok = await ref
+                      .read(profileControllerProvider.notifier)
+                      .loadMe();
+                  if (!ok) {
+                    return const BootstrapSessionResult(isAuthenticated: false);
+                  }
+                  final profile = ref.read(profileControllerProvider).profile;
+                  final guard = ref.read(routeGuardStateProvider);
+                  return BootstrapSessionResult(
+                    isAuthenticated: true,
+                    onboardingCompleted:
+                        guard.onboardingStatus == OnboardingStatus.completed,
+                    accountId: profile?.accountId,
+                  );
+                };
+              }),
+            ],
             child: const TudioApp(),
           ),
         );

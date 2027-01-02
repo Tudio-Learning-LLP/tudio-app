@@ -1,7 +1,7 @@
 # Implementation Status — `tudio-app`
 
-**Last Updated**: 2026-12-27  
-**Current Phase**: Phase 9 Complete + Primary UI Theme Refresh & Web Support Added → Ready for Phase 10 (June Enrollment & Verified Purchases)
+**Last Updated**: 2026-12-31  
+**Current Phase**: Staging Backend Integration — Phase 1 (Foundation + Bootstrap + Auth + Profile) Code & Tests Written (Pending Local Run & Staging Verification)
 
 ## Phase Progress
 - **Phase 0 (Audit & Baseline)**: **Completed**
@@ -21,5 +21,14 @@
   - Normalized screen, UI component, and `assets/illustrations/` names, updated Android/iOS launcher icons, and added `web/` platform configuration (`flutter create --platforms=web .`).
 - **Phases 10–11**: **Pending**
 
+- **Staging Backend Integration — Phase 1 (2026-12-31)**: **Code & Tests Written (Pending User Run)**
+  - Added approved packages (`uuid`, `device_info_plus`, `package_info_plus`, `url_launcher`).
+  - Wired `ApiMode`, `stagingBaseUrl`, fail-fast production `API_BASE_URL`, `connectTimeout=10s`, `receiveTimeout=30s`, `TokenStore`, `DeviceIdentityService`, `AppFailure`, `AuthInterceptor`, bare `refreshDioProvider`, `coreSessionCoordinatorProvider`, `sessionExpiredProvider`, `AppBootstrapRepository`, and `BootstrapController`.
+  - Added `RemoteAuthRepository`, `OtpErrorMapper`, `OtpFlowState`, `RemoteReferenceRepository`, `OnboardingPayloadMapper` (Option A `DERIVED` `dateOfBirthFromAge` + `TODO(backend-q4)`), and `RemoteProfileRepository`.
+  - Bound V2 screens (`SplashScreen`, `PhoneLoginScreen`, `OtpVerificationScreen`, `PersonalSetupScreen`, `AcademicSetupScreen`, `ProfileScreen`) with `API_MODE=fake` preserving existing test behavior.
+  - Added 10 verbatim JSON fixtures under `test/fixtures/api/` and 5 Phase 1 test suites.
+
 ## Next Executable Step
-1. Proceed to **Phase 10 (June Enrollment, Streams & Verified Store Purchases)** or integrate `tudio-backend` OpenAPI contracts once supplied.
+1. Run `flutter pub get`, `dart format .`, `flutter analyze`, and `flutter test` locally.
+2. Execute manual staging smoke test against `https://api-stg.tudiolearning.com` (OTP login, refresh, onboarding `PATCH /me`, profile `GET /me`, logout).
+3. Proceed to **Phase 2 (Catalog + Progress)** once approved.
